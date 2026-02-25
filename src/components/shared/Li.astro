@@ -1,0 +1,27 @@
+---
+interface Props {
+    label: string;
+    href: string;
+    from: string;
+}
+
+const { label, href, from } = Astro.props;
+---
+
+<li class:list={["ul-item", `${from}-item`]}>
+    <a href={href}>
+        {label}
+    </a>
+</li>
+
+<style>
+    li.ul-item {
+        font-size: 1.5rem;
+        list-style: none;
+
+        a {
+            color: var(--color-1);
+            text-decoration: none;
+        }
+    }
+</style>

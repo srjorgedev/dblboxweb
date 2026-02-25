@@ -1,0 +1,158 @@
+---
+import type { DataPaths } from "@/lib/api/data";
+import type { Data, DataResponse } from "@/features/data/types";
+import DropArrow from "@/components/svg/DropArrow.astro";
+
+interface Props {
+    data: DataResponse;
+    name: DataPaths;
+    selected?: number;
+    label?: string;
+}
+
+const { data, name, selected = 0, label = "asdasd" } = Astro.props;
+---
+
+<div class="select-container summary-item">
+    <select data-label={label} name={`${name}-select`} class="option-select">
+        <option value="0">Select {name}</option>
+        {
+            data.data.map((e) => {
+                return (
+                    <option value={e.id} data-name={e.name}>
+                        {e.name}
+                    </option>
+                );
+            })
+        }
+    </select>
+    <label class="custom-label" for={name}>
+        <span class="label-prefix">{label}:</span>
+        <span class="label-value"></span>
+    </label>
+    <div class="icon">
+        <DropArrow />
+    </div>
+</div>
+
+<style>
+    div.select-container {
+        position: relative;
+
+        & select {
+            color: transparent;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            appearance: none;
+            background-color: transparent;
+
+            &.selected ~ .icon {
+                color: var(--color-hl, #fff);
+            }
+
+            &:focus ~ .icon {
+                transform: translateY(-50%) rotate(180deg);
+            }
+
+            & option {
+                width: 100%;
+                padding: 10px;
+
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                background-color: var(--bg-2);
+            }
+        }
+
+        & .icon {
+            position: absolute;
+            height: 50%;
+            aspect-ratio: 1 / 1;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-3);
+            transition: transform 0.25s ease-in-out;
+        }
+
+        & .custom-label {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            pointer-events: none;
+            z-index: 9;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            margin-left: 1rem;
+
+            & .label-prefix {
+                color: var(--color-hl, #fff);
+                margin-right: 0.35rem;
+                font-weight: 500;
+                opacity: 0.7;
+                flex-shrink: 0;
+            }
+
+            & .label-value {
+                color: #ffffff;
+                font-weight: 500;
+                text-overflow: ellipsis;
+                overflow: hidden;
+                white-space: nowrap;
+                font-size: 1rem;
+                width: calc(100% - 7rem);
+            }
+        }
+    }
+</style>
+
+<script>
+    function setupSelects() {
+        const containers =
+            document.querySelectorAll<HTMLElement>(".select-container");
+
+        containers.forEach((container) => {
+            const select =
+                container.querySelector<HTMLSelectElement>(".option-select");
+            const labelValue =
+                container.querySelector<HTMLElement>(".label-value");
+            const labelPrefix =
+                container.querySelector<HTMLElement>(".label-prefix");
+
+            if (!select || !labelValue || !labelPrefix) return;
+
+            const updateUI = () => {
+                const selectedOption = select.options[select.selectedIndex];
+                const originalName = selectedOption.getAttribute("data-name");
+                const label = select.getAttribute("data-label");
+
+                if (select.value === "0") {
+                    select.classList.remove("selected");
+                    labelPrefix.style.display = "none";
+                    labelValue.textContent = label;
+                    labelValue.style.opacity = "0.7";
+                    labelValue.style.display = "inline";
+                } else {
+                    select.classList.add("selected");
+                    labelPrefix.style.display = "inline";
+                    labelValue.style.opacity = "1";
+                    labelValue.style.display = "inline";
+                    labelValue.textContent =
+                        originalName || selectedOption.textContent;
+                }
+            };
+
+            select.addEventListener("change", updateUI);
+            updateUI();
+        });
+    }
+
+    setupSelects();
+</script>

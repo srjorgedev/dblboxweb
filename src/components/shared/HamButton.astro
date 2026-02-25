@@ -1,0 +1,76 @@
+---
+import Hamburguer from "../svg/Hamburguer.astro";
+---
+
+<button class="show-menu">
+    <Hamburguer />
+</button>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const button =
+            document.querySelector<HTMLButtonElement>("button.show-menu");
+
+        if (!button) return;
+
+        button.addEventListener("click", (evt: MouseEvent) => {
+            const target = evt.currentTarget as HTMLElement;
+            const isActive = target.classList.toggle("active");
+
+            document.dispatchEvent(
+                new CustomEvent(isActive ? "menu:on" : "menu:off"),
+            );
+        });
+    });
+</script>
+
+<style>
+    button.show-menu {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        padding: 0;
+        aspect-ratio: 1 / 1;
+        height: 100%;
+        border-radius: 0.75rem;
+        color: var(--color-1);
+        background-color: transparent;
+
+        transition:
+            background-color 0.2s linear,
+            transform 0.3s ease-in-out;
+
+        & :global(svg.menu-icon) {
+            width: 70%;
+            height: auto;
+            display: block;
+        }
+
+        & :global(svg.menu-icon .line) {
+            transition:
+                transform 0.3s ease,
+                opacity 0.2s ease;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+
+        &.active {
+            background-color: var(--bg-hl);
+            color: var(--color-4);
+
+            & :global(.top) {
+                transform: translateY(12px) rotate(45deg);
+            }
+
+            & :global(.middle) {
+                opacity: 0;
+                transform: scale(0);
+            }
+
+            & :global(.bottom) {
+                transform: translateY(-12px) rotate(-45deg);
+            }
+        }
+    }
+</style>

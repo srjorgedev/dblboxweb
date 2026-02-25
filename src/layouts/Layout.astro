@@ -1,23 +1,154 @@
+---
+import Header from "@/components/Header.astro";
+import type { SupportedLang } from "@/types/lang.types";
+
+interface Props {
+	page: {
+		lang: SupportedLang;
+		title: string;
+		icon: string | null;
+	};
+}
+
+const { page } = Astro.props;
+---
+
 <!doctype html>
-<html lang="en">
+<html lang={page.lang}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<link
+			rel="icon"
+			href={page.icon != null ? page.icon : "/favicon.ico"}
+		/>
 		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+		<title>{page.title} - DBL BOX</title>
 	</head>
 	<body>
-		<slot />
+		<main class="layout-container">
+			<Header lang={page.lang} />
+			<slot />
+		</main>
 	</body>
 </html>
 
-<style>
-	html,
-	body {
+<style is:global>
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
 		margin: 0;
+		padding: 0;
+		border: none;
+	}
+
+	:root {
+		--bg-1: #1a1a1a;
+		--bg-2: #1a1a1c;
+		--bg-3: #272727;
+		--bg-4: #242222;
+		--bg-5: #363636;
+		--bg-50: #424242;
+		--bg-6: #535353;
+		--bg-7: #50505023;
+
+		--color-1: #f1f1f1;
+		--color-2: #c1c1c1;
+		--color-3: #7e7e7e;
+		--color-4: #231231;
+
+		--bg-off: #11111163;
+
+		--color-hover: #ffffff;
+		--color-off: #838383;
+
+		--bg-hl: #ffd500;
+		--bg-hl-0: #dbb700;
+		--color-hl: #ffd60a;
+		--hl-custom: #f1f1f1;
+
+		--radius-m: 0.5rem;
+		--radius-d: 5rem;
+
+		--text-h1: 1.5rem;
+	}
+
+	html {
+		font-size: 16px !important;
+		color: var(--color-1);
+		scrollbar-gutter: stable;
+		font-family: "Roboto", system-ui, sans-serif;
+		min-height: 100vh;
+		background-color: var(--bg-1);
+	}
+
+	body {
 		width: 100%;
 		height: 100%;
+	}
+
+	main.layout-container {
+		padding: 0 0.5rem;
+		flex: 1;
+
+		> h1, > h2 {
+			margin-bottom: 0.5rem
+		}
+
+		> h1 {
+
+		}
+
+		> h2 {
+			font-size: 1.25rem;
+			font-weight: 500;
+		}
+	}
+
+	@media (min-width: 768px) {
+		main.layout-container {
+			padding: 0 1rem;
+		}
+	}
+
+	@media (min-width: 1440px) {
+		main.layout-container {
+			max-width: 1280px;
+			margin: 0 auto;
+			min-height: 100vh;
+			display: flex;
+			flex-direction: column;
+			padding: 0 0.5rem;
+		}
+	}
+
+	.animated-fade-up {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(10px);
+		transition:
+			opacity 0.2s ease-out,
+			transform 0.2s ease-out,
+			visibility 0.2s;
+	}
+
+	.animated-fade-up.active {
+		opacity: 1;
+		visibility: visible;
+		transform: translateY(0);
+	}
+
+	.animated-scale {
+		opacity: 0;
+		visibility: hidden;
+		transform: scale(0.95);
+		transition: all 0.2s ease-out;
+	}
+
+	.animated-scale.active {
+		opacity: 1;
+		visibility: visible;
+		transform: scale(1);
 	}
 </style>

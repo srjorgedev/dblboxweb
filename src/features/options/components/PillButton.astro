@@ -1,0 +1,170 @@
+---
+interface Props {
+    label: string;
+    name: string;
+}
+
+const { label, name } = Astro.props;
+---
+
+<div class="pill-button-container" data-name={name}>
+    <div class="pill-button">
+        <header>
+            <slot name="svg" />
+            <span class="button-text">{label}</span>
+        </header>
+    </div>
+</div>
+
+<main
+    class="summary-container animated-fade-up animated-scale"
+    data-name={name}
+>
+    <slot name="summary" />
+</main>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const containers = document.querySelectorAll<HTMLElement>(".pill-button-container");
+
+        containers.forEach((container) => {
+            const button = container.querySelector<HTMLElement>(".pill-button");
+            const buttonName = container.dataset.name;
+
+            const summary = document.querySelector(
+                `.summary-container[data-name="${buttonName}"]`,
+            );
+
+            if (button && summary) {
+                button.addEventListener("click", (evt) => {
+                    evt.stopPropagation();
+                    const isActive = button.classList.contains("active");
+
+                    document
+                        .querySelectorAll(".pill-button, .summary-container")
+                        .forEach((el) => {
+                            el.classList.remove("active");
+                        });
+
+                    if (!isActive) {
+                        button.classList.add("active");
+                        summary.classList.add("active");
+                    }
+
+                    document.dispatchEvent(
+                        new CustomEvent(
+                            !isActive ? "summary:on" : "summary:off",
+                        ),
+                    );
+                });
+            }
+        });
+    });
+</script>
+
+<style>
+    .pill-button-container {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+        z-index: 10;
+
+        &:hover .pill-button:not(.active) {
+            background-color: var(--bg-50);
+
+            & header {
+                color: var(--color-1);
+            }
+        }
+    }
+
+    .pill-button {
+        display: inline-block;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem 0.85rem;
+        background-color: var(--bg-5);
+        border: 1px solid var(--bg-6);
+        border-radius: 5rem;
+        z-index: 10;
+        height: 100%;
+        cursor: pointer;
+        transition: background-color 0.2s ease-in-out;
+        user-select: none;
+
+        &.active {
+            background-color: var(--bg-hl);
+            border: 1px solid var(--color-4);
+
+            & header {
+                color: var(--color-4);
+            }
+
+            &:hover {
+                & header {
+                    color: var(--color-3);
+                }
+            }
+        }
+
+        header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            pointer-events: none;
+            color: var(--color-2);
+            transition: color 0.2s ease-in-out;
+
+            span {
+                font-size: 1rem;
+            }
+        }
+    }
+
+    .summary-container {
+        position: absolute;
+        width: 100%;
+        top: calc(100% + 0.5rem);
+        border-radius: 1rem;
+        z-index: 10;
+        overflow: hidden;
+        background-color: var(--bg-5);
+        border: 1px solid var(--bg-6);
+
+        > * {
+            transition: background-color 0.3s ease;
+            width: 100%;
+            height: 4rem;
+            border-bottom: 1px solid var(--bg-7);
+
+            &:last-child {
+                border-bottom: none;
+            }
+
+            &:hover {
+                background-color: var(--bg-7);
+            }
+        }
+    }
+
+    @media (min-width: 425px) {
+        .summary-container {
+            width: 70%;
+        }
+    }
+
+    @media (min-width: 768px) {
+        .summary-container {
+            width: 50%;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .summary-container {
+            width: 25%;
+        }
+    }
+</style>

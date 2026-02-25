@@ -1,0 +1,112 @@
+---
+import { getAllData } from "@/features/data/fetch";
+import type { SupportedLang } from "@/types/lang.types";
+import Add from "@/components/svg/Add.astro";
+import Filter from "@/components/svg/Filter.astro";
+import Select from "./Select.astro";
+import OrderV2 from "@/components/svg/OrderV2.astro";
+import See from "@/components/svg/See.astro";
+
+import PillButton from "./PillButton.astro";
+
+import { getTranslations } from "@/features/i18n/utils";
+import type { DataPaths } from "@/lib/api/data";
+
+interface Props {
+    lang: SupportedLang;
+}
+
+const { lang } = Astro.props;
+
+const { chapter, color, rarity, tag, type } = await getAllData(lang);
+const {
+    components: { options },
+} = getTranslations(lang);
+---
+
+<h2>{options.title}</h2>
+<section class="option-section">
+    <PillButton name="filter" label={options.pillButton.filter}>
+        <Filter slot="svg" />
+        <Select
+            slot={"summary"}
+            data={tag}
+            name={options.select.tag.name as DataPaths}
+            label={options.select.tag.label}
+        />
+        <Select
+            slot={"summary"}
+            data={color}
+            name={options.select.color.name as DataPaths}
+            label={options.select.color.label}
+        />
+        <Select
+            slot={"summary"}
+            data={chapter}
+            name={options.select.chapter.name as DataPaths}
+            label={options.select.chapter.label}
+        />
+        <Select
+            slot={"summary"}
+            data={rarity}
+            name={options.select.rarity.name as DataPaths}
+            label={options.select.rarity.label}
+        />
+        <Select
+            slot={"summary"}
+            data={type}
+            name={options.select.type.name as DataPaths}
+            label={options.select.type.label}
+        />
+    </PillButton>
+    <PillButton name={""} label={options.pillButton.sort}>
+        <OrderV2 slot="svg" />
+    </PillButton>
+    <PillButton name={""} label={options.pillButton.mode}>
+        <See slot="svg" />
+    </PillButton>
+</section>
+
+<style>
+    section.option-section {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        position: relative;
+    }
+</style>
+
+<script>
+    import type { FilterState } from "@/features/options/types";
+
+    function setupOptionSection() {
+        const selectedFilters: FilterState = {
+            tag: null,
+            chapter: null,
+            color: null,
+            type: null,
+            rarity: null,
+            zenkai: null,
+            search: null as string | null,
+        };
+
+        const allOptionPills =
+            document.querySelectorAll<HTMLElement>("div.pill-button");
+
+        const allSummaries =
+            document.querySelectorAll<HTMLElement>(".summary-container");
+
+        document.addEventListener("click", () => {
+            allOptionPills.forEach((p) => p.classList.remove("active"));
+            allSummaries.forEach((s) => s.classList.remove("active"));
+        });
+
+        allSummaries.forEach((s) => {
+            s.addEventListener("click", (e) => e.stopPropagation());
+        });
+    }
+
+    setupOptionSection();
+</script>

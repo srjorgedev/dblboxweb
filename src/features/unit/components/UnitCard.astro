@@ -1,0 +1,278 @@
+---
+import type { SupportedLang } from "@/types/lang.types";
+import type { Unit } from "@/features/unit/types";
+import { joinUnitNames, buildStateImages } from "@/features/unit/utils";
+import { buildIMG } from "@/lib/url";
+import { DATA_ROUTES } from "@/lib/api/data";
+
+interface Props {
+    lang: SupportedLang;
+    data: Unit;
+}
+
+const { lang, data } = Astro.props;
+
+const names = joinUnitNames(data.name);
+const indexIMG = ["first", "second", "third", "fourth"] as const;
+const unitIMG = buildStateImages(data.states || 1, indexIMG, (i, state) =>
+    buildIMG(
+        DATA_ROUTES.img("bchaico", `${data.num}${state > 1 ? state : ""}.webp`),
+    ),
+);
+const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) =>
+    buildIMG(
+        DATA_ROUTES.img("affinity", `COLOR_${data.color.content[i].id}.webp`),
+    ),
+);
+---
+
+<a
+    class="unit-card-a"
+    data-id={data?._id}
+    data-num={data?.num}
+    data-name={names}
+    data-color={data?.color?.content?.map((color) => color.id).join(",") || ""}
+    data-tag={data?.tags?.content?.map((tag) => tag.id).join(",") || ""}
+    data-chapter={data?.chapter?.id}
+    data-rarity={data?.rarity?.id}
+    data-type={data?.type?.id}
+    data-tagswitch={data?.tagswitch}
+    data-zenkai={data?.zenkai}
+    data-transform={data?.transform}
+    data-fusion={data?.fusion}
+    href={`/${lang}/unit/${data._id}`}
+    hreflang={lang}
+>
+    <article class="unit-card" data-count={data?.states || 1}>
+        {
+            unitIMG.map((img) => (
+                <img
+                    loading="lazy"
+                    class={`unit-bchaico ${img.class}`}
+                    src={img.src}
+                    alt={`image of ${data._id}`}
+                />
+            ))
+        }
+        {
+            unitColorIMG.map((img, i) => (
+                <img
+                    loading="lazy"
+                    class={`unit-color ${img.class}`}
+                    src={img.src}
+                    alt={`image of ${data.color.content[i].name}`}
+                />
+            ))
+        }
+        <img
+            loading="lazy"
+            src={buildIMG(
+                DATA_ROUTES.img(
+                    "rarity",
+                    `${data.rarity.name.slice(0, 2)}.webp`,
+                ),
+            )}
+            class="unit-rarity"
+            alt=""
+        />
+        {
+            data.lf && (
+                <img
+                    loading="lazy"
+                    class="unit-lf"
+                    src={buildIMG(DATA_ROUTES.img("props", `LL.webp`))}
+                    alt=""
+                />
+            )
+        }
+    </article>
+</a>
+
+<style>
+    a.unit-card-a {
+        text-decoration: none;
+        display: block;
+        transition: transform 0.2s ease-in-out;
+        will-change: transform;
+
+        &.filtered {
+            display: none;
+        }
+
+        article.unit-card {
+            position: relative;
+
+            img.unit-bchaico {
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 3;
+                object-fit: contain;
+                backface-visibility: hidden;
+                transform: translateZ(0);
+                opacity: 0;
+                animation-iteration-count: infinite;
+                animation-timing-function: linear;
+                animation-fill-mode: both;
+                animation-name: bchaico-slotfade-2;
+
+                aspect-ratio: 1 /1;
+
+                &:not(.first) {
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                }
+
+                &.first {
+                    animation-delay: 0s;
+                }
+
+                &.second {
+                    animation-delay: calc(1 * var(--slot));
+                }
+
+                &.third {
+                    animation-delay: calc(2 * var(--slot));
+                }
+
+                &.fourth {
+                    animation-delay: calc(3 * var(--slot));
+                }
+            }
+
+            img.unit-color {
+                position: absolute;
+                bottom: -2px;
+                left: 0;
+                width: 100%;
+                object-fit: contain;
+                transform: scale(1.04);
+                pointer-events: none;
+                z-index: 3;
+
+                &.first {
+                    animation-name: bchaico-slotfade-2;
+                    animation-delay: 0s;
+                }
+
+                &:not(.first) {
+                    animation-name: bchaico-slotfade-2;
+                    animation-duration: calc(2 * var(--slot));
+                    animation-iteration-count: infinite;
+                    animation-timing-function: linear;
+                    animation-fill-mode: both;
+                    animation-delay: 4.2s;
+                }
+            }
+
+            img.unit-lf {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                transform: scale(0.98);
+            }
+
+            img.unit-rarity {
+                position: absolute;
+                bottom: 2px;
+                left: 0px;
+                z-index: 6;
+                width: clamp(1rem, 10vw, 3.5rem);
+                height: auto;
+            }
+        }
+    }
+
+    article.unit-card[data-count="1"] {
+        --count: 1;
+        --slot: 4.2s;
+        img.unit-bchaico {
+            animation: none !important;
+            opacity: 1 !important;
+            position: relative !important;
+        }
+    }
+
+    article.unit-card[data-count="2"] {
+        --count: 2;
+        --slot: 4.2s;
+        img.unit-bchaico {
+            animation-name: bchaico-slotfade-2;
+            animation-duration: calc(var(--count) * var(--slot));
+        }
+    }
+
+    article.unit-card[data-count="3"] {
+        --count: 3;
+        --slot: 4.2s;
+        img.unit-bchaico {
+            animation-name: bchaico-slotfade-3;
+            animation-duration: calc(var(--count) * var(--slot));
+        }
+    }
+
+    article.unit-card[data-count="4"] {
+        --count: 4;
+        --slot: 4.2s;
+        img.unit-bchaico {
+            animation-name: bchaico-slotfade-4;
+            animation-duration: calc(var(--count) * var(--slot));
+        }
+    }
+
+    @keyframes bchaico-slotfade-2 {
+        0% {
+            opacity: 0;
+        }
+        10% {
+            opacity: 1;
+        }
+        35% {
+            opacity: 1;
+        }
+        55% {
+            opacity: 0;
+        }
+        100% {
+            opacity: 0;
+        }
+    }
+
+    @keyframes bchaico-slotfade-3 {
+        0% {
+            opacity: 0;
+        }
+        10% {
+            opacity: 1;
+        }
+        20% {
+            opacity: 1;
+        }
+        45% {
+            opacity: 0;
+        }
+        100% {
+            opacity: 0;
+        }
+    }
+
+    @keyframes bchaico-slotfade-4 {
+        0% {
+            opacity: 0;
+        }
+        10% {
+            opacity: 1;
+        }
+        22% {
+            opacity: 1;
+        }
+        38% {
+            opacity: 0;
+        }
+        100% {
+            opacity: 0;
+        }
+    }
+</style>

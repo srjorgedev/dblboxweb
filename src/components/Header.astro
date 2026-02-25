@@ -1,0 +1,110 @@
+---
+import type { SupportedLang } from "@/types/lang.types";
+import HamButton from "./shared/HamButton.astro";
+import Li from "./shared/Li.astro";
+
+interface Props {
+    lang: SupportedLang;
+    current?: number;
+}
+
+const { current, lang } = Astro.props;
+
+const pages = [
+    { href: `/${lang}`, title: "nav.characters" },
+    { href: `/${lang}/equips`, title: "nav.equips" },
+    { href: `/${lang}/ranking`, title: "nav.ranking" },
+    { href: `/${lang}/tiermaker`, title: "nav.tiermaker" },
+    { href: "#", title: "nav.conceptmaker" },
+];
+---
+
+<header class="global-header">
+    <nav class="header-nav animated-fade-up animated-scale">
+        <ul class="pages-ul">
+            {
+                pages.map((page) => (
+                    <Li from="pages" label={page.title} href={page.href} />
+                ))
+            }
+        </ul>
+        <hr class="mobile-only" />
+        <ul class="settings-u"></ul>
+    </nav>
+    <HamButton />
+</header>
+
+<script>
+    const nav = document.querySelector<HTMLElement>("nav.header-nav");
+
+    document.addEventListener("menu:on", () => {
+        nav?.classList.add("active");
+    });
+
+    document.addEventListener("menu:off", () => {
+        nav?.classList.remove("active");
+    });
+</script>
+
+<style>
+    header.global-header {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 4.5rem;
+        padding: 0.75rem;
+        background-color: var(--bg-off);
+        border: 1px solid var(--bg-4);
+        border-radius: var(--radius-m);
+        backdrop-filter: blur(4rem);
+        margin: 1rem 0;
+        position: sticky;
+        top: 0.5rem;
+        left: 0;
+        z-index: 100;
+
+        nav {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            place-items: center;
+
+            padding: 1rem;
+
+            background-color: var(--bg-1);
+            border: 1px solid var(--bg-4);
+            border-radius: var(--radius-m);
+
+            position: absolute;
+            left: 0;
+            top: calc(100% + 1rem);
+            z-index: 100;
+
+            ul {
+                display: grid;
+                grid-template-columns: 1fr;
+                place-items: center;
+                gap: 1.5rem;
+                margin: 1rem 0;
+            }
+
+            hr.mobile-only {
+                height: 2px;
+                background-color: var(--bg-5);
+            }
+        }
+    }
+
+    @media(min-width: 768px) {}
+    @media(min-width: 1024px) {
+        header.global-header {
+            top: 1rem;
+        }
+    }
+    @media(min-width: 1440px) {
+        header.global-header {
+            border-radius: var(--radius-d);
+        }
+    }
+</style>

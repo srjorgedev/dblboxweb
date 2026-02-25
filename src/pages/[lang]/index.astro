@@ -1,0 +1,34 @@
+---
+import Gallery from "@/features/unit/components/Gallery.astro";
+import type { FetchAllParams } from "@/features/unit/types";
+import Layout from "@/layouts/Layout.astro";
+import { getPreferences } from "@/lib/cookies";
+import { getValidLang } from "@/lib/lang";
+
+const { lang } = Astro.params;
+
+if (!getValidLang(lang)) {
+    return new Response(null, { status: 404, statusText: "Invalid language" });
+}
+
+const preferences = getPreferences(Astro.cookies);
+
+const fetchAll: FetchAllParams = {
+    lang: lang,
+    mode: preferences.mode,
+    sort: preferences.sort,
+    limit: 10,
+    page: 1
+}
+
+const page = {
+    title: "Home",
+    icon: null,
+    lang: lang,
+};
+---
+
+<Layout page={page}>
+    
+    <Gallery lang={lang} fetchParams={fetchAll}/>
+</Layout>
