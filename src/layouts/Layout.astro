@@ -1,20 +1,55 @@
 ---
 import Header from "@/components/Header.astro";
+import type { User } from "@/features/user/types";
 import type { SupportedLang } from "@/types/lang.types";
+
+const isLogged = Astro.locals.isLogged();
+const hasSession = Astro.locals.hasSession();
+const userData = Astro.locals.getUser();
+
+console.log({ isLogged, hasSession });
 
 interface Props {
 	page: {
 		lang: SupportedLang;
 		title: string;
-		icon: string | null;
+		icon?: string | null;
+		current?: number;
+		unit_id?: string;
 	};
 }
 
 const { page } = Astro.props;
 ---
 
-<!doctype html>
-<html lang={page.lang}>
+<script is:inline define:vars={{ isLogged, hasSession }}>
+	function checkAuth() {
+		if (!isLogged && hasSession) {
+			console.log("Has session but expired");
+			window.dispatchEvent(new CustomEvent("auth:expired"));
+		}
+	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", checkAuth);
+	} else {
+		setTimeout(checkAuth, 0);
+	}
+</script>
+
+<script>
+	import { refreshSession } from "@/lib/auth";
+
+	window.addEventListener("auth:expired", async () => {
+		console.log("Trying to refresh");
+		const res = await refreshSession();
+		const data = await res.json();
+
+		if (data.ok) window.location.reload();
+	});
+</script>
+
+<html data-unit={page.unit_id} lang={page.lang}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
@@ -27,7 +62,11 @@ const { page } = Astro.props;
 	</head>
 	<body>
 		<main class="layout-container">
-			<Header lang={page.lang} />
+			<Header
+				user={{ logged: isLogged, data: userData }}
+				lang={page.lang}
+				current={page.current}
+			/>
 			<slot />
 		</main>
 	</body>
@@ -41,6 +80,7 @@ const { page } = Astro.props;
 		margin: 0;
 		padding: 0;
 		border: none;
+		-webkit-tap-highlight-color: transparent;
 	}
 
 	:root {
@@ -64,14 +104,28 @@ const { page } = Astro.props;
 		--color-off: #838383;
 
 		--bg-hl: #ffd500;
-		--bg-hl-0: #dbb700;
+		--bg-hl-0: #dbb70080;
 		--color-hl: #ffd60a;
 		--hl-custom: #f1f1f1;
+
+		--custom-0: #000;
+		--custom-1: #ff0000;
+		--custom-2: #ffe600;
+		--custom-3: #4c00ff;
+		--custom-4: #00ff00;
+		--custom-5: #003cff;
 
 		--radius-m: 0.5rem;
 		--radius-d: 5rem;
 
+		--spacing-s: 0.5rem;
+		--spacing-m: 0.75rem;
+		--spacing-g: 1rem;
+		--spacing-x: 1.25rem;
+
 		--text-h1: 1.5rem;
+		--text-h2: 1.25rem;
+		--text-h3: 1.125rem;
 	}
 
 	html {
@@ -83,6 +137,26 @@ const { page } = Astro.props;
 		background-color: var(--bg-1);
 	}
 
+	html[data-color="1"] {
+		--custom-0: var(--custom-1);
+	}
+
+	html[data-color="2"] {
+		--custom-0: var(--custom-2);
+	}
+
+	html[data-color="3"] {
+		--custom-0: var(--custom-3);
+	}
+
+	html[data-color="4"] {
+		--custom-0: var(--custom-4);
+	}
+
+	html[data-color="5"] {
+		--custom-0: var(--custom-5);
+	}
+
 	body {
 		width: 100%;
 		height: 100%;
@@ -92,17 +166,24 @@ const { page } = Astro.props;
 		padding: 0 0.5rem;
 		flex: 1;
 
-		> h1, > h2 {
-			margin-bottom: 0.5rem
+		> h1 {
+			margin: 1rem 0 0.5rem 0;
+		}
+
+		> h2 {
+			margin: 0rem 0 0.75rem 0;
 		}
 
 		> h1 {
-
+			font-size: 1.5rem;
+			font-weight: 600;
+			color: var(--color-2);
 		}
 
 		> h2 {
 			font-size: 1.25rem;
 			font-weight: 500;
+			color: var(--color-2);
 		}
 	}
 

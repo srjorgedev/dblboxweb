@@ -2,9 +2,11 @@
 interface Props {
     label: string;
     name: string;
+    width?: string;
+    value?: string;
 }
 
-const { label, name } = Astro.props;
+const { label, name, width, value } = Astro.props;
 ---
 
 <div class="pill-button-container" data-name={name}>
@@ -12,6 +14,7 @@ const { label, name } = Astro.props;
         <header>
             <slot name="svg" />
             <span class="button-text">{label}</span>
+            {value && <span class="button-value">: {value}</span>}
         </header>
     </div>
 </div>
@@ -19,20 +22,82 @@ const { label, name } = Astro.props;
 <main
     class="summary-container animated-fade-up animated-scale"
     data-name={name}
+    style={width ? `--summary-width: ${width}; --summary-min-width: auto;` : ""}
 >
     <slot name="summary" />
 </main>
 
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        const containers = document.querySelectorAll<HTMLElement>(".pill-button-container");
+    let resizeHandler: (() => void) | null = null;
+
+    function setupPillButtons() {
+        const containers = document.querySelectorAll<HTMLElement>(
+            ".pill-button-container",
+        );
+
+        if (resizeHandler) {
+            window.removeEventListener("resize", resizeHandler);
+        }
+
+        const summaries =
+            document.querySelectorAll<HTMLElement>(".summary-container");
+        const buttons = document.querySelectorAll<HTMLElement>(".pill-button");
+
+        const calculateAlignment = (
+            container: HTMLElement,
+            summary: HTMLElement,
+        ) => {
+            const viewportWidth = window.innerWidth;
+            if (viewportWidth < 768) {
+                summary.style.left = "";
+                summary.style.right = "";
+                summary.style.transform = "";
+                return;
+            }
+
+            const rect = container.getBoundingClientRect();
+            const containerCenter = rect.left + rect.width / 2;
+            const summaryWidth = summary.offsetWidth;
+
+            const offsetLeft = container.offsetLeft;
+            const containerWidth = container.offsetWidth;
+
+            if (containerCenter < viewportWidth / 3) {
+                summary.style.left = `${offsetLeft}px`;
+                summary.style.right = "auto";
+                summary.style.transform = "none";
+            } else if (containerCenter > (viewportWidth * 2) / 3) {
+                summary.style.left = "auto";
+                const parentWidth =
+                    container.parentElement?.offsetWidth || viewportWidth;
+                summary.style.right = `${parentWidth - (offsetLeft + containerWidth)}px`;
+                summary.style.transform = "none";
+            } else {
+                summary.style.left = `${offsetLeft + containerWidth / 2}px`;
+                summary.style.right = "auto";
+                summary.style.transform = "translateX(-50%)";
+            }
+        };
+
+        resizeHandler = () => {
+            containers.forEach((container) => {
+                const name = container.dataset.name;
+                const summary = document.querySelector<HTMLElement>(
+                    `.summary-container[data-name="${name}"]`,
+                );
+                if (summary && summary.classList.contains("active")) {
+                    calculateAlignment(container, summary);
+                }
+            });
+        };
+
+        window.addEventListener("resize", resizeHandler);
 
         containers.forEach((container) => {
             const button = container.querySelector<HTMLElement>(".pill-button");
-            const buttonName = container.dataset.name;
-
-            const summary = document.querySelector(
-                `.summary-container[data-name="${buttonName}"]`,
+            const name = container.dataset.name;
+            const summary = document.querySelector<HTMLElement>(
+                `.summary-container[data-name="${name}"]`,
             );
 
             if (button && summary) {
@@ -40,13 +105,11 @@ const { label, name } = Astro.props;
                     evt.stopPropagation();
                     const isActive = button.classList.contains("active");
 
-                    document
-                        .querySelectorAll(".pill-button, .summary-container")
-                        .forEach((el) => {
-                            el.classList.remove("active");
-                        });
+                    buttons.forEach((b) => b.classList.remove("active"));
+                    summaries.forEach((s) => s.classList.remove("active"));
 
                     if (!isActive) {
+                        calculateAlignment(container, summary);
                         button.classList.add("active");
                         summary.classList.add("active");
                     }
@@ -59,7 +122,10 @@ const { label, name } = Astro.props;
                 });
             }
         });
-    });
+    }
+
+    setupPillButtons();
+    document.addEventListener("astro:after-swap", setupPillButtons);
 </script>
 
 <style>
@@ -82,7 +148,7 @@ const { label, name } = Astro.props;
         display: inline-block;
         align-items: center;
         justify-content: center;
-        padding: 0.5rem 0.85rem;
+        padding: 0.5rem 1rem 0.5rem 0.85rem;
         background-color: var(--bg-5);
         border: 1px solid var(--bg-6);
         border-radius: 5rem;
@@ -91,6 +157,7 @@ const { label, name } = Astro.props;
         cursor: pointer;
         transition: background-color 0.2s ease-in-out;
         user-select: none;
+        position: relative;
 
         &.active {
             background-color: var(--bg-hl);
@@ -98,6 +165,10 @@ const { label, name } = Astro.props;
 
             & header {
                 color: var(--color-4);
+
+                .button-value {
+                    color: var(--color-4);
+                }
             }
 
             &:hover {
@@ -105,6 +176,25 @@ const { label, name } = Astro.props;
                     color: var(--color-3);
                 }
             }
+        }
+
+        &[data-count]:not([data-count="0"])::after {
+            content: attr(data-count);
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background-color: var(--color-hl);
+            color: var(--color-4);
+            font-size: 0.75rem;
+            font-weight: bold;
+            width: 1.5rem;
+            height: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            outline: 2px solid var(--bg-1);
+            z-index: 11;
         }
 
         header {
@@ -121,50 +211,55 @@ const { label, name } = Astro.props;
             span {
                 font-size: 1rem;
             }
+
+            .button-value {
+                color: var(--color-1);
+                font-weight: normal;
+            }
         }
     }
 
     .summary-container {
         position: absolute;
         width: 100%;
+        min-width: auto;
         top: calc(100% + 0.5rem);
         border-radius: 1rem;
-        z-index: 10;
-        overflow: hidden;
+        z-index: 20;
         background-color: var(--bg-5);
         border: 1px solid var(--bg-6);
 
         > * {
             transition: background-color 0.3s ease;
             width: 100%;
-            height: 4rem;
+            height: auto;
+            min-height: 3rem;
             border-bottom: 1px solid var(--bg-7);
 
             &:last-child {
                 border-bottom: none;
-            }
-
-            &:hover {
-                background-color: var(--bg-7);
             }
         }
     }
 
     @media (min-width: 425px) {
         .summary-container {
-            width: 70%;
+            width: var(--summary-width, 70%);
+            min-width: auto;
         }
     }
 
     @media (min-width: 768px) {
         .summary-container {
-            width: 50%;
+            width: var(--summary-width, 320px);
+            min-width: auto;
         }
     }
 
     @media (min-width: 1024px) {
         .summary-container {
-            width: 25%;
+            width: var(--summary-width, 350px);
+            min-width: auto;
         }
     }
 </style>

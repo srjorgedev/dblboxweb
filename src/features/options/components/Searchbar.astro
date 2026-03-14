@@ -1,0 +1,187 @@
+---
+import Search from "@/components/svg/Search.astro";
+import Close from "@/components/svg/Close.astro";
+
+interface Props {
+    placeholder: string;
+}
+
+const { placeholder } = Astro.props;
+---
+
+<div class="searchbar-pill">
+    <div class="search-icon">
+        <Search />
+    </div>
+    <input
+        type="text"
+        name="name"
+        class="search-input"
+        placeholder={placeholder}
+        autocomplete="off"
+    />
+    <button type="button" class="clear-button" aria-label="Clear search">
+        <Close />
+    </button>
+</div>
+
+<style>
+    .searchbar-pill {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.85rem;
+        background-color: var(--bg-5);
+        border: 1px solid var(--bg-6);
+        border-radius: 5rem;
+        height: 100%;
+        transition: all 0.2s ease-in-out;
+        color: var(--color-2);
+        max-width: 100%;
+        width: 100%;
+        position: relative;
+
+        &:hover {
+            background-color: var(--bg-50);
+            color: var(--color-1);
+        }
+
+        &:focus-within {
+            background-color: var(--bg-hl);
+            border: 1px solid var(--color-4);
+            color: var(--color-4);
+
+            & .search-icon {
+                color: var(--color-4);
+            }
+
+            & .search-input {
+                color: var(--color-4);
+                &::placeholder {
+                    color: var(--color-4);
+                    opacity: 0.7;
+                }
+            }
+        }
+
+        &.has-content {
+            background-color: var(--bg-hl);
+            border: 1px solid var(--color-4);
+            color: var(--color-4);
+
+            & .clear-button {
+                opacity: 1;
+                pointer-events: auto;
+                transform: scale(1);
+            }
+
+            &:hover {
+                background-color: var(--bg-hl);
+                color: var(--color-3);
+            }
+        }
+    }
+
+    .search-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.1rem;
+        height: 1.1rem;
+        color: inherit;
+        pointer-events: none;
+
+        & :global(svg) {
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    .search-input {
+        all: unset;
+        flex: 1;
+        height: 100%;
+        font-size: 1rem;
+        min-width: 0;
+
+        &::placeholder {
+            color: var(--color-2);
+            transition: color 0.2s;
+        }
+    }
+
+    .clear-button {
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.25rem;
+        height: 1.25rem;
+        color: inherit;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.8);
+        transition: all 0.2s ease-in-out;
+
+        &:hover {
+            color: var(--color-3);
+            transform: scale(1.1);
+        }
+
+        & :global(svg) {
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    @media (min-width: 768px) {
+        .searchbar-pill {
+            flex: 1;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .searchbar-pill {
+            flex: initial;
+            width: 24rem;
+        }
+    }
+</style>
+
+<script>
+    function setupSearch() {
+        const searchInput =
+            document.querySelector<HTMLInputElement>(".search-input");
+        const searchPill = searchInput?.closest(".searchbar-pill");
+        const clearButton = searchPill?.querySelector<HTMLButtonElement>(".clear-button");
+
+        if (!searchInput || !searchPill || !clearButton) return;
+
+        const updateSearch = (value: string) => {
+            searchPill.classList.toggle("has-content", value !== "");
+            document.dispatchEvent(
+                new CustomEvent("search:input", {
+                    detail: { value: value.toLowerCase() },
+                }),
+            );
+        };
+
+        searchInput.addEventListener("input", (e) => {
+            const target = e.target as HTMLInputElement;
+            updateSearch(target.value.trim());
+        });
+
+        clearButton.addEventListener("click", () => {
+            searchInput.value = "";
+            updateSearch("");
+            searchInput.focus();
+        });
+    }
+
+    setupSearch();
+    document.addEventListener("astro:after-swap", setupSearch);
+</script>

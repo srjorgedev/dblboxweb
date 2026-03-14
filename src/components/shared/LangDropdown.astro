@@ -1,0 +1,193 @@
+---
+import { languages } from "@/features/i18n/utils";
+import Lang from "../svg/Lang.astro";
+import DropArrow from "../svg/DropArrow.astro";
+
+const currentLang = Astro.url.pathname.split("/")[1] || "es";
+const selectedLanguage =
+    languages.find((l) => l.code === currentLang) || languages[0];
+
+const currentPath = Astro.url.pathname
+    .replace(`/${currentLang}`, "/<lang>")
+    .concat(Astro.url.search);
+---
+
+<div class="language-dropdown">
+    <div class="dropdown-trigger" aria-expanded="false" aria-haspopup="true">
+        <Lang class="globe-icon" />
+        <span class="lang-code">{selectedLanguage.code.toUpperCase()}</span>
+    </div>
+
+    <div class="dropdown-content">
+        {
+            languages.map((lang) => (
+                <a
+                    href={currentPath.replace("<lang>", lang.code)}
+                    class:list={[
+                        "dropdown-item",
+                        { active: selectedLanguage.code === lang.code },
+                    ]}
+                >
+                    <span class="flag">{lang.flag}</span>
+                    <span class="name">{lang.name}</span>
+                </a>
+            ))
+        }
+    </div>
+</div>
+
+<style>
+    .language-dropdown {
+        position: relative;
+
+        .dropdown-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--color-1);
+            background: var(--bg-5);
+            border: 1px solid var(--bg-6);
+            border-radius: 2rem;
+            cursor: pointer;
+            transition: color 0.3s ease, background-color 0.2s ease-in-out;
+            padding: 0.45rem 1rem;
+
+            &:hover {
+                color: var(--color-1);
+                filter: brightness(1.1);
+                background-color: var(--bg-6);
+            }
+
+            svg {
+                width: 0.9rem;
+                height: 0.9rem;
+                flex-shrink: 0;
+            }
+
+            .lang-code {
+                text-transform: uppercase;
+            }
+
+            .chevron-icon {
+                width: 0.75rem;
+                height: 0.75rem;
+                opacity: 0.8;
+                transition: transform 0.2s ease;
+
+                &.rotated {
+                    transform: rotate(180deg);
+                }
+            }
+        }
+
+        .dropdown-content {
+            position: absolute;
+            right: 0;
+            top: calc(100%);
+            margin-top: 0.5rem;
+            width: 10rem;
+            padding: 0;
+            background-color: var(--bg-4);
+            border: 1px solid var(--bg-5);
+            border-radius: 1rem;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(0.25rem);
+            transition: all 0.2s ease;
+            overflow: hidden;
+
+            &.open {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0);
+            }
+
+            .dropdown-item {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                padding: 1rem 1rem;
+                font-size: 0.9rem;
+                color: var(--color-3);
+                text-decoration: none;
+                transition: all 0.2s ease;
+
+                &:hover {
+                    background-color: rgba(255, 255, 255, 0.02);
+                    color: var(--bg-hl-0);
+                }
+
+                &.active {
+                    background-color: rgba(255, 255, 255, 0.05);
+                    color: var(--color-hl);
+                    font-weight: 700;
+                }
+
+                .flag {
+                    font-size: 1rem;
+                }
+
+                .name {
+                    flex: 1;
+                }
+            }
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const dropdowns = document.querySelectorAll(".language-dropdown");
+
+        dropdowns.forEach((dropdown) => {
+            const trigger = dropdown.querySelector(".dropdown-trigger");
+            const content = dropdown.querySelector(".dropdown-content");
+            const chevron = dropdown.querySelector(".chevron-icon");
+            const links = dropdown.querySelectorAll(".dropdown-item");
+
+            if (!trigger || !content) return;
+
+            links.forEach((link) => {
+                link.addEventListener("click", () => {
+                    const href = link.getAttribute("href");
+                    if (href) {
+                        const match = href.match(/^\/([a-z]{2})\//);
+                        if (match) {
+                            localStorage.setItem("preferred_lang", match[1]);
+                            document.cookie = `preferred_lang=${match[1]}; path=/; max-age=31536000`;
+                        }
+                    }
+                });
+            });
+
+            trigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOpen = trigger.getAttribute("aria-expanded") === "true";
+                isOpen ? closeDropdown() : openDropdown();
+            });
+
+            function openDropdown() {
+                trigger?.setAttribute("aria-expanded", "true");
+                content?.classList.add("open");
+                chevron?.classList.add("rotated");
+            }
+
+            function closeDropdown() {
+                trigger?.setAttribute("aria-expanded", "false");
+                content?.classList.remove("open");
+                chevron?.classList.remove("rotated");
+            }
+
+            document.addEventListener("click", (e) => {
+                if (!dropdown.contains(e.target as Node)) closeDropdown();
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeDropdown();
+            });
+        });
+    });
+</script>

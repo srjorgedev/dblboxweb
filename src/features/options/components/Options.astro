@@ -4,19 +4,29 @@ import type { SupportedLang } from "@/types/lang.types";
 import Add from "@/components/svg/Add.astro";
 import Filter from "@/components/svg/Filter.astro";
 import Select from "./Select.astro";
+import ToggleButton from "./ToggleButton.astro";
 import OrderV2 from "@/components/svg/OrderV2.astro";
 import See from "@/components/svg/See.astro";
+import Refresh from "@/components/svg/Refresh.astro";
+import Button from "./Button.astro";
 
 import PillButton from "./PillButton.astro";
+import ActionButton from "./ActionButton.astro";
+import Searchbar from "./Searchbar.astro";
 
 import { getTranslations } from "@/features/i18n/utils";
 import type { DataPaths } from "@/lib/api/data";
+import { getPreferences } from "@/lib/cookies";
 
 interface Props {
     lang: SupportedLang;
 }
 
 const { lang } = Astro.props;
+
+const preferences = getPreferences(Astro.cookies);
+const currentSort = Astro.url.searchParams.get("sort") || preferences.sort;
+const currentMode = preferences.mode;
 
 const { chapter, color, rarity, tag, type } = await getAllData(lang);
 const {
@@ -29,42 +39,97 @@ const {
     <PillButton name="filter" label={options.pillButton.filter}>
         <Filter slot="svg" />
         <Select
-            slot={"summary"}
+            slot="summary"
             data={tag}
             name={options.select.tag.name as DataPaths}
             label={options.select.tag.label}
         />
         <Select
-            slot={"summary"}
+            slot="summary"
             data={color}
             name={options.select.color.name as DataPaths}
             label={options.select.color.label}
         />
         <Select
-            slot={"summary"}
+            slot="summary"
             data={chapter}
             name={options.select.chapter.name as DataPaths}
             label={options.select.chapter.label}
         />
         <Select
-            slot={"summary"}
+            slot="summary"
             data={rarity}
             name={options.select.rarity.name as DataPaths}
             label={options.select.rarity.label}
         />
         <Select
-            slot={"summary"}
+            slot="summary"
             data={type}
             name={options.select.type.name as DataPaths}
             label={options.select.type.label}
         />
+        <ToggleButton slot="summary" name="zenkai" label={options.zenkaionly} />
+        <ToggleButton slot="summary" name="ll" label={options.llonly} />
+        <ToggleButton slot="summary" name="transform" label={options.transonly} />
+
+        <ActionButton
+            slot="summary"
+            name={"reset-filters"}
+            label={options.reset}
+            class={"reset-filters-btn"}
+        >
+            <Refresh slot="svg" />
+        </ActionButton>
     </PillButton>
-    <PillButton name={""} label={options.pillButton.sort}>
+    <PillButton
+        name="sort"
+        label={options.pillButton.sort}
+        value={options.pillOptions.sort[
+            currentSort as keyof typeof options.pillOptions.sort
+        ]}
+        width="14rem"
+    >
         <OrderV2 slot="svg" />
+        <Button
+            slot="summary"
+            label={options.pillOptions.sort.history}
+            name="history"
+            class="sort-button"
+            isActive={currentSort === "history"}
+        />
+        <Button
+            slot="summary"
+            label={options.pillOptions.sort.rarity}
+            name="rarity"
+            class="sort-button"
+            isActive={currentSort === "rarity"}
+        />
     </PillButton>
-    <PillButton name={""} label={options.pillButton.mode}>
+    <PillButton
+        name="mode"
+        label={options.pillButton.mode}
+        width="14rem"
+        value={options.pillOptions.mode[
+            currentMode as keyof typeof options.pillOptions.mode
+        ]}
+    >
         <See slot="svg" />
+        <Button
+            slot="summary"
+            label={options.pillOptions.mode.infinite}
+            name="infinite"
+            class="mode-button"
+            isActive={currentMode === "infinite"}
+        />
+        <Button
+            slot="summary"
+            label={options.pillOptions.mode.page}
+            name="page"
+            class="mode-button"
+            isActive={currentMode === "page"}
+        />
     </PillButton>
+    <Searchbar placeholder={options.search.placeholder} />
 </section>
 
 <style>
@@ -76,21 +141,173 @@ const {
         width: 100%;
         position: relative;
     }
+
+    @media (min-width: 768px) {
+        section.option-section {
+            flex-wrap: nowrap;
+        }
+    }
 </style>
 
 <script>
     import type { FilterState } from "@/features/options/types";
+    import { actions } from "astro:actions";
+    import type { UnitMode, UnitSort } from "@/types/page.types";
+
+    document.addEventListener("button:click", async (evt) => {
+        const target = evt.target as HTMLElement;
+        const button = target.closest<HTMLButtonElement>("button.button");
+        if (!button || !button.dataset.name) return;
+
+        const name = button.dataset.name;
+        const url = new URL(window.location.href);
+
+        if (button.classList.contains("sort-button")) {
+            const { error } = await actions.preferences.setSort({
+                sort: name as UnitSort,
+            });
+            if (error) return console.error(error);
+            if (url.searchParams.get("sort") === name) return;
+            url.searchParams.set("sort", name);
+        } else if (button.classList.contains("mode-button")) {
+            const { error } = await actions.preferences.setMode({
+                mode: name as UnitMode,
+            });
+            if (error) return console.error(error);
+
+            if (name === "page") {
+                url.searchParams.set("page", "1");
+            } else {
+                url.searchParams.delete("page");
+            }
+        } else {
+            return;
+        }
+
+        window.location.assign(url.toString());
+    });
 
     function setupOptionSection() {
-        const selectedFilters: FilterState = {
+        const selectedFilters: FilterState & { name?: string } = {
             tag: null,
             chapter: null,
             color: null,
             type: null,
             rarity: null,
             zenkai: null,
-            search: null as string | null,
+            ll: null,
+            transform: null,
+            name: "",
         };
+
+        const filterPill = document.querySelector<HTMLElement>(
+            '.pill-button-container[data-name="filter"] .pill-button',
+        );
+
+        const performFiltering = () => {
+            const unitCards =
+                document.querySelectorAll<HTMLElement>(".unit-card-a");
+
+            unitCards.forEach((card) => {
+                let isVisible = true;
+
+                for (const [key, value] of Object.entries(selectedFilters)) {
+                    if (
+                        value === null ||
+                        value === "0" ||
+                        value === 0 ||
+                        value === false ||
+                        value === ""
+                    )
+                        continue;
+
+                    if (key === "name") {
+                        const cardName =
+                            card.getAttribute("data-name")?.toLowerCase() || "";
+                        if (
+                            !cardName.includes(value.toString().toLowerCase())
+                        ) {
+                            isVisible = false;
+                        }
+                    } else {
+                        const cardValue = card.getAttribute(`data-${key}`);
+
+                        if (typeof value === "boolean") {
+                            if (cardValue !== "true") isVisible = false;
+                        } else if (key === "tag" || key === "color") {
+                            const cardValues = cardValue?.split(",") || [];
+                            if (!cardValues.includes(value.toString()))
+                                isVisible = false;
+                        } else {
+                            if (cardValue !== value.toString())
+                                isVisible = false;
+                        }
+                    }
+
+                    if (!isVisible) break;
+                }
+
+                card.classList.toggle("filtered", !isVisible);
+            });
+        };
+
+        const updateCount = () => {
+            if (!filterPill) return;
+            const count = Object.entries(selectedFilters).filter(
+                ([key, v]) =>
+                    key !== "name" &&
+                    v !== null &&
+                    v !== false &&
+                    v !== "0" &&
+                    v !== 0,
+            ).length;
+            filterPill.setAttribute("data-count", count.toString());
+            performFiltering();
+        };
+
+        document.addEventListener("search:input", (e: any) => {
+            selectedFilters.name = e.detail.value;
+            performFiltering();
+        });
+
+        document
+            .querySelectorAll(".custom-select-container")
+            .forEach((container) => {
+                const input = container.querySelector<HTMLInputElement>(
+                    'input[type="hidden"]',
+                );
+                const name = container.getAttribute("data-name");
+                if (input && name) {
+                    input.addEventListener("change", () => {
+                        selectedFilters[name] =
+                            input.value === "0" ? null : input.value;
+                        updateCount();
+                    });
+                }
+            });
+
+        document
+            .querySelectorAll(".toggle-button-container")
+            .forEach((container) => {
+                const input = container.querySelector<HTMLInputElement>(
+                    'input[type="checkbox"]',
+                );
+                if (input) {
+                    input.addEventListener("change", () => {
+                        selectedFilters[input.name] = input.checked;
+                        updateCount();
+                    });
+                }
+            });
+
+        document
+            .querySelector(".reset-filters-btn")
+            ?.addEventListener("click", () => {
+                document.dispatchEvent(new CustomEvent("custom-select:reset"));
+                document.dispatchEvent(new CustomEvent("toggle:reset"));
+            });
+
+        performFiltering();
 
         const allOptionPills =
             document.querySelectorAll<HTMLElement>("div.pill-button");
@@ -109,4 +326,6 @@ const {
     }
 
     setupOptionSection();
+    document.addEventListener("gallery:loaded", setupOptionSection);
+    document.addEventListener("astro:after-swap", setupOptionSection);
 </script>

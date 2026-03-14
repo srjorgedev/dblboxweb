@@ -6,11 +6,12 @@ export const getPreferences = (cookies: AstroCookies) => {
     const modeCookie = cookies.get("mode")?.value as UnitMode;
     const sortCookie = cookies.get("sort")?.value as UnitSort;
     const limitCookie = cookies.get("limit")?.number();
+    const hideNotLoggedMsg = cookies.get("hideNotLoggedMsg")?.boolean();
 
     return {
-        hideNotLoggedMessage: cookies.get("hideNotLoggedMessage")?.boolean() ?? false,
+        hideNotLoggedMessage: hideNotLoggedMsg ?? false,
         mode: modeCookie ?? DEFAULT_UNIT_MODE,
         sort: sortCookie ?? DEFAULT_UNIT_SORT,
-        limit: limitCookie ?? DEFAULT_UNIT_LIMIT,
+        limit: modeCookie == "infinite" ? 1000 : (limitCookie ?? DEFAULT_UNIT_LIMIT),
     };
 };

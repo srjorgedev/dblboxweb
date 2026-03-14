@@ -1,0 +1,132 @@
+---
+import type { SupportedLang } from "@/types/lang.types";
+import { getTranslations } from "@/features/i18n/utils";
+
+interface Props {
+    lang: SupportedLang;
+}
+
+const { lang } = Astro.props;
+
+const {
+    components: { comment },
+} = getTranslations(lang);
+---
+
+<form action="" method="post">
+    <label for="comment"></label>
+    <textarea
+        placeholder={comment.placeholder}
+        name="comment"
+        class="commment-area"
+        maxlength="1000"></textarea>
+    <div class="buttons">
+        <button class="cancel" type="reset">{comment.cancel}</button>
+        <button class="submit" type="submit">{comment.submit}</button>
+    </div>
+</form>
+
+<script>
+    import { postToUnit } from "@/features/comment/actions";
+
+    const form = document.querySelector<HTMLElement>("form");
+    const textarea = form?.querySelector<HTMLTextAreaElement>("textarea");
+
+    form?.addEventListener("submit", async (evt) => {
+        evt.preventDefault();
+        const unit_id = document.documentElement.dataset.unit;
+        if(!unit_id) return;
+
+        const formEl = evt.currentTarget as HTMLFormElement;
+        const data = new FormData(formEl);
+
+        const text = data.get("comment"); 
+        if (!text) return;
+
+        const response = await postToUnit(unit_id, text as string);
+        const res = await response.json();
+
+        if(response.ok && res.success) {
+            console.log("Bien");
+            formEl.reset();
+            textarea?.blur();
+            formEl.classList.remove("active"); // opcional si usas clase
+        }
+    });
+
+    textarea?.addEventListener("focus", () => {
+        form?.classList.add("active");
+    });
+
+    textarea?.addEventListener("blur", (evt) => {
+        const related = evt.relatedTarget as HTMLElement | null;
+
+        if (!related || !form?.contains(related)) {
+            form?.classList.remove("active");
+        }
+    });
+</script>
+
+<style>
+    form {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        padding: 0.5rem 0.75rem;
+        background-color: var(--bg-5);
+        border: 1px solid var(--bg-6);
+        border-radius: var(--radius-m);
+
+        &.active {
+            div {
+                display: inline-flex;
+            }
+        }
+
+        textarea {
+            width: 100%;
+            resize: none;
+            field-sizing: content;
+            font-family: "Roboto", system-ui, sans-serif;
+            outline: none;
+            font-size: 0.8rem;
+            background-color: transparent;
+            color: var(--color-1);
+
+            &::placeholder {
+                color: var(--color-3);
+            }
+        }
+
+        div {
+            width: 100%;
+            display: none;
+            align-items: center;
+            justify-content: end;
+            margin: 0.75rem 0 0.25rem 0;
+            gap: 0.5rem;
+
+            button {
+                padding: 0.45rem 1rem;
+                font-size: 0.8rem;
+                border-radius: var(--radius-d);
+                cursor: pointer;
+                transition: filter 0.3s ease-in;
+
+                &.submit {
+                    background-color: var(--bg-hl);
+
+                    &:hover {
+                        filter: brightness(1.1);
+                    }
+                }
+
+                &.cancel {
+                    background-color: var(--bg-hl-0);
+                    color: var(--color-2);
+                }
+            }
+        }
+    }
+</style>

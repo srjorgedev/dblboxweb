@@ -8,6 +8,6 @@ export const DEFAULT_UNIT_MODE: UnitMode = "infinite";
 export const UNIT_SORT_OPTIONS = ["history", "rarity"] as const;
 export const DEFAULT_UNIT_SORT: UnitSort = "history";
 
-export const DEFAULT_UNIT_LIMIT: number = 1000;
+export const DEFAULT_UNIT_LIMIT: number = 50;
 
 export const UNIT_MODES = ["infinite", "page"] as const;

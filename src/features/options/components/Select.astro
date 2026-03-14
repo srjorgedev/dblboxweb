@@ -1,6 +1,6 @@
 ---
 import type { DataPaths } from "@/lib/api/data";
-import type { Data, DataResponse } from "@/features/data/types";
+import type { DataResponse } from "@/features/data/types";
 import DropArrow from "@/components/svg/DropArrow.astro";
 
 interface Props {
@@ -10,149 +10,392 @@ interface Props {
     label?: string;
 }
 
-const { data, name, selected = 0, label = "asdasd" } = Astro.props;
+const { data, name, selected = 0, label = "Select" } = Astro.props;
 ---
 
-<div class="select-container summary-item">
-    <select data-label={label} name={`${name}-select`} class="option-select">
-        <option value="0">Select {name}</option>
-        {
-            data.data.map((e) => {
-                return (
-                    <option value={e.id} data-name={e.name}>
+<div class="custom-select-container summary-item" data-name={name} data-label={label}>
+    <button 
+        type="button" 
+        class="select-trigger" 
+        aria-haspopup="listbox" 
+        aria-expanded="false" 
+        id={`${name}-button`}
+        aria-controls={`${name}-listbox`}
+        aria-labelledby={`${name}-label`}
+    >
+        <div class="custom-label">
+            <span class="label-prefix">{label}:</span>
+            <span class="label-value" id={`${name}-label`}>{label}</span>
+        </div>
+        <div class="icon">
+            <DropArrow />
+        </div>
+    </button>
+
+    <div class="options-dropdown">
+        <ul 
+            class="options-list" 
+            role="listbox" 
+            tabindex="-1" 
+            id={`${name}-listbox`}
+        >
+            <li 
+                role="option" 
+                data-value="0" 
+                aria-selected={selected === 0} 
+                class={`option-item ${selected === 0 ? 'selected' : ''}`}
+            >
+                {label} (Sin filtro)
+            </li>
+            {
+                data.data.map((e) => (
+                    <li 
+                        role="option" 
+                        data-value={e.id} 
+                        data-name={e.name}
+                        aria-selected={selected === e.id} 
+                        class={`option-item ${selected === e.id ? 'selected' : ''}`}
+                    >
                         {e.name}
-                    </option>
-                );
-            })
-        }
-    </select>
-    <label class="custom-label" for={name}>
-        <span class="label-prefix">{label}:</span>
-        <span class="label-value"></span>
-    </label>
-    <div class="icon">
-        <DropArrow />
+                    </li>
+                ))
+            }
+        </ul>
     </div>
+    
+    <input type="hidden" name={`${name}-select`} value={selected} class="hidden-input" />
 </div>
 
 <style>
-    div.select-container {
+    .custom-select-container {
         position: relative;
+        width: 100%;
+        height: 100%;
+        user-select: none;
+    }
 
-        & select {
-            color: transparent;
-            width: 100%;
-            height: 100%;
-            outline: none;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            appearance: none;
-            background-color: transparent;
+    .select-trigger {
+        width: 100%;
+        height: 3rem;
+        display: flex;
+        align-items: center;
+        background: transparent;
+        border: none;
+        padding: 0 1rem;
+        cursor: pointer;
+        text-align: left;
+        position: relative;
+        color: var(--color-1);
+        font-family: inherit;
+        outline: none;
+        transition: background-color 0.2s ease;
 
-            &.selected ~ .icon {
-                color: var(--color-hl, #fff);
-            }
-
-            &:focus ~ .icon {
-                transform: translateY(-50%) rotate(180deg);
-            }
-
-            & option {
-                width: 100%;
-                padding: 10px;
-
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                background-color: var(--bg-2);
-            }
+        &:hover, &:focus-visible {
+            background-color: var(--bg-7);
         }
+    }
 
+    .custom-label {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex: 1;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .label-prefix {
+        color: var(--color-hl);
+        font-weight: 500;
+        opacity: 0.7;
+        font-size: 0.9rem;
+        white-space: nowrap;
+        display: none; 
+    }
+
+    .label-value {
+        color: var(--color-1);
+        font-weight: 500;
+        font-size: 1rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .custom-select-container.has-value {
+        & .label-prefix {
+            display: inline;
+        }
+        & .label-value {
+            opacity: 1;
+        }
         & .icon {
-            position: absolute;
-            height: 50%;
-            aspect-ratio: 1 / 1;
-            right: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--color-3);
-            transition: transform 0.25s ease-in-out;
+            color: var(--color-hl);
+        }
+    }
+
+    .custom-select-container:not(.has-value) {
+        & .label-value {
+            opacity: 0.7;
+        }
+    }
+
+    .icon {
+        height: 1.25rem;
+        aspect-ratio: 1 / 1;
+        color: var(--color-3);
+        transition: transform 0.25s ease-in-out;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .custom-select-container.open {
+        & .icon {
+            transform: rotate(180deg);
+        }
+        & .options-dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+    }
+
+    .options-dropdown {
+        position: absolute;
+        top: 100%;
+        left: -1px;
+        width: calc(100% + 2px);
+        background-color: var(--bg-3);
+        border: 1px solid var(--bg-6);
+        border-radius: 0 0 0.5rem 0.5rem;
+        z-index: 100;
+        max-height: 20rem;
+        overflow-y: auto;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: all 0.2s ease-out;
+        scrollbar-width: thin;
+        scrollbar-color: var(--bg-6) transparent;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+        &::-webkit-scrollbar-thumb {
+            background-color: var(--bg-6);
+            border-radius: 3px;
+        }
+    }
+
+    .options-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .option-item {
+        padding: 0.75rem 1rem;
+        cursor: pointer;
+        font-size: 0.9rem;
+        color: var(--color-2);
+        transition: background-color 0.1s;
+
+        &:hover, &.highlighted {
+            background-color: var(--bg-5);
+            color: var(--color-1);
         }
 
-        & .custom-label {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            pointer-events: none;
-            z-index: 9;
-            font-size: 0.9rem;
-            white-space: nowrap;
-            overflow: hidden;
-            margin-left: 1rem;
-
-            & .label-prefix {
-                color: var(--color-hl, #fff);
-                margin-right: 0.35rem;
-                font-weight: 500;
-                opacity: 0.7;
-                flex-shrink: 0;
-            }
-
-            & .label-value {
-                color: #ffffff;
-                font-weight: 500;
-                text-overflow: ellipsis;
-                overflow: hidden;
-                white-space: nowrap;
-                font-size: 1rem;
-                width: calc(100% - 7rem);
-            }
+        &.selected {
+            color: var(--color-hl);
+            font-weight: 500;
+            background-color: var(--bg-4);
         }
     }
 </style>
 
 <script>
-    function setupSelects() {
-        const containers =
-            document.querySelectorAll<HTMLElement>(".select-container");
+    function setupCustomSelects() {
+        const containers = document.querySelectorAll<HTMLElement>(".custom-select-container");
 
         containers.forEach((container) => {
-            const select =
-                container.querySelector<HTMLSelectElement>(".option-select");
-            const labelValue =
-                container.querySelector<HTMLElement>(".label-value");
-            const labelPrefix =
-                container.querySelector<HTMLElement>(".label-prefix");
+            const trigger = container.querySelector<HTMLButtonElement>(".select-trigger");
+            const dropdown = container.querySelector<HTMLElement>(".options-dropdown");
+            const listbox = container.querySelector<HTMLElement>(".options-list");
+            const options = Array.from(container.querySelectorAll<HTMLElement>(".option-item"));
+            const hiddenInput = container.querySelector<HTMLInputElement>(".hidden-input");
+            const labelValue = container.querySelector<HTMLElement>(".label-value");
+            const defaultLabel = container.dataset.label || "Select";
 
-            if (!select || !labelValue || !labelPrefix) return;
+            if (!trigger || !listbox || !hiddenInput || !labelValue) return;
 
-            const updateUI = () => {
-                const selectedOption = select.options[select.selectedIndex];
-                const originalName = selectedOption.getAttribute("data-name");
-                const label = select.getAttribute("data-label");
+            let isOpen = false;
+            let highlightedIndex = options.findIndex(opt => opt.classList.contains("selected"));
+            if (highlightedIndex === -1) highlightedIndex = 0;
 
-                if (select.value === "0") {
-                    select.classList.remove("selected");
-                    labelPrefix.style.display = "none";
-                    labelValue.textContent = label;
-                    labelValue.style.opacity = "0.7";
-                    labelValue.style.display = "inline";
+            const toggleDropdown = (show?: boolean) => {
+                isOpen = show !== undefined ? show : !isOpen;
+                
+                if (isOpen) {
+                    // Notify other selects to close
+                    document.dispatchEvent(new CustomEvent("custom-select:open", { detail: { emitter: container } }));
+                    listbox.focus();
+                    scrollToHighlighted();
                 } else {
-                    select.classList.add("selected");
-                    labelPrefix.style.display = "inline";
-                    labelValue.style.opacity = "1";
-                    labelValue.style.display = "inline";
-                    labelValue.textContent =
-                        originalName || selectedOption.textContent;
+                    trigger.focus();
+                }
+
+                container.classList.toggle("open", isOpen);
+                trigger.setAttribute("aria-expanded", isOpen.toString());
+            };
+
+            // Listen for other selects opening
+            document.addEventListener("custom-select:open", (e: any) => {
+                if (e.detail.emitter !== container && isOpen) {
+                    toggleDropdown(false);
+                }
+            });
+
+            document.addEventListener("custom-select:reset", () => {
+                selectOption(0);
+            });
+
+            const selectOption = (index: number) => {
+                const option = options[index];
+                if (!option) return;
+
+                const value = option.dataset.value || "0";
+                const name = option.dataset.name || option.textContent?.trim();
+
+                // Update UI
+                options.forEach(opt => {
+                    opt.classList.remove("selected");
+                    opt.setAttribute("aria-selected", "false");
+                });
+                option.classList.add("selected");
+                option.setAttribute("aria-selected", "true");
+
+                hiddenInput.value = value;
+                
+                if (value === "0") {
+                    container.classList.remove("has-value");
+                    labelValue.textContent = defaultLabel;
+                } else {
+                    container.classList.add("has-value");
+                    labelValue.textContent = name || defaultLabel;
+                }
+
+                // Dispatch change event
+                hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
+                
+                toggleDropdown(false);
+            };
+
+            const scrollToHighlighted = () => {
+                const highlighted = options[highlightedIndex];
+                if (highlighted && dropdown) {
+                    const dropdownRect = dropdown.getBoundingClientRect();
+                    const optionRect = highlighted.getBoundingClientRect();
+
+                    if (optionRect.bottom > dropdownRect.bottom) {
+                        dropdown.scrollTop += (optionRect.bottom - dropdownRect.bottom);
+                    } else if (optionRect.top < dropdownRect.top) {
+                        dropdown.scrollTop -= (dropdownRect.top - optionRect.top);
+                    }
                 }
             };
 
-            select.addEventListener("change", updateUI);
-            updateUI();
+            const highlightOption = (index: number) => {
+                options.forEach(opt => opt.classList.remove("highlighted"));
+                highlightedIndex = index;
+                if (options[highlightedIndex]) {
+                    options[highlightedIndex].classList.add("highlighted");
+                    scrollToHighlighted();
+                }
+            };
+
+            // Event Listeners
+            trigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                toggleDropdown();
+            });
+
+            options.forEach((option, index) => {
+                option.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    selectOption(index);
+                });
+                option.addEventListener("mouseenter", () => highlightOption(index));
+            });
+
+            // Keyboard Navigation
+            const handleKeyDown = (e: KeyboardEvent) => {
+                if (!isOpen && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    toggleDropdown(true);
+                    return;
+                }
+
+                if (isOpen) {
+                    switch (e.key) {
+                        case "Escape":
+                            toggleDropdown(false);
+                            break;
+                        case "ArrowDown":
+                            e.preventDefault();
+                            highlightOption((highlightedIndex + 1) % options.length);
+                            break;
+                        case "ArrowUp":
+                            e.preventDefault();
+                            highlightOption((highlightedIndex - 1 + options.length) % options.length);
+                            break;
+                        case "Enter":
+                        case " ":
+                            e.preventDefault();
+                            selectOption(highlightedIndex);
+                            break;
+                        case "Home":
+                            e.preventDefault();
+                            highlightOption(0);
+                            break;
+                        case "End":
+                            e.preventDefault();
+                            highlightOption(options.length - 1);
+                            break;
+                        case "Tab":
+                            toggleDropdown(false);
+                            break;
+                    }
+                }
+            };
+
+            trigger.addEventListener("keydown", handleKeyDown);
+            listbox.addEventListener("keydown", handleKeyDown);
+
+            // Close on click outside
+            document.addEventListener("click", (e) => {
+                if (isOpen && !container.contains(e.target as Node)) {
+                    toggleDropdown(false);
+                }
+            });
+
+            // Initial UI Update
+            const initialValue = hiddenInput.value;
+            const selectedOpt = options.find(opt => opt.dataset.value === initialValue);
+            if (selectedOpt) {
+                const name = selectedOpt.dataset.name || selectedOpt.textContent?.trim();
+                if (initialValue !== "0") {
+                    container.classList.add("has-value");
+                    labelValue.textContent = name || defaultLabel;
+                } else {
+                    container.classList.remove("has-value");
+                    labelValue.textContent = defaultLabel;
+                }
+            }
         });
     }
 
-    setupSelects();
+    // Run setup on load and on Astro swap
+    setupCustomSelects();
+    document.addEventListener("astro:after-swap", setupCustomSelects);
 </script>

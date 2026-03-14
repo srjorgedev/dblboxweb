@@ -1,0 +1,116 @@
+---
+import Close from "@/components/svg/Close.astro";
+import Warn from "@/components/svg/Warn.astro";
+import { getTranslations } from "@/features/i18n/utils";
+import type { SupportedLang } from "@/types/lang.types";
+
+import { getPreferences } from "@/lib/cookies";
+
+interface Props {
+    lang: SupportedLang;
+}
+
+const { lang } = Astro.props;
+
+const {
+    components: { notLogged },
+} = getTranslations(lang);
+
+const hasSession = Astro.locals.hasSession();
+const { hideNotLoggedMessage } = getPreferences(Astro.cookies);
+
+console.log([hideNotLoggedMessage]);
+---
+
+{
+    !hasSession && !hideNotLoggedMessage && (
+        <article class="not-logged-msg">
+            <div class="content-container">
+                <Warn class="icon-warn" />
+                <p>{notLogged.message}</p>
+            </div>
+            <button class="close-btn" aria-label="Cerrar mensaje">
+                <Close />
+            </button>
+        </article>
+    )
+}
+
+<script>
+    import { actions } from "astro:actions";
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const container = document.querySelector<HTMLElement>(
+            "article.not-logged-msg",
+        );
+        const button =
+            container?.querySelector<HTMLButtonElement>(".close-btn");
+
+        button?.addEventListener("click", async () => {
+            const state = await actions.preferences.hideNotLogged();
+
+            if (state.data?.changed) {
+                container?.remove();
+            }
+        });
+    });
+</script>
+
+<style>
+    article.not-logged-msg {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        padding: 1rem;
+        background-color: #4683b46e;
+        border: 1px solid #4683b427;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+
+        .content-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--color-1);
+            max-width: 80%;
+
+            p {
+                font-size: 0.9rem;
+                margin: 0;
+            }
+
+            svg {
+                width: 1.5rem;
+                height: 1.5rem;
+                flex-shrink: 0;
+            }
+        }
+
+        .close-btn {
+            aspect-ratio: 1 / 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            margin: 0;
+            padding: 0;
+            border: none;
+            background: transparent;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            color: var(--color-1);
+
+            &:hover {
+                background-color: rgba(0, 0, 0, 0.05);
+            }
+
+            svg {
+                width: 1.5rem;
+                height: 1.5rem;
+            }
+        }
+    }
+</style>

@@ -1,0 +1,217 @@
+---
+interface Tab {
+    id: "tab1" | "tab2" | "tab3" | "tab4";
+    label: string;
+    active?: boolean;
+}
+
+interface Props {
+    tabs: Tab[];
+}
+
+const { tabs } = Astro.props;
+---
+
+<div class="tab-container">
+    <nav class="unit-control-tab" aria-label="Sections">
+        {
+            tabs.map((tab) => (
+                <button
+                    class:list={["nav-btn", { active: tab.active }]}
+                    type="button"
+                    data-tab={tab.id}
+                >
+                    <span>{tab.label}</span>
+                </button>
+            ))
+        }
+        <span class="tab-indicator" aria-hidden="true"></span>
+    </nav>
+
+    <main class="unit-panels">
+        <section
+            data-tab="tab1"
+            class:list={[
+                "panel",
+                { active: !!tabs.find((t) => t.id === "tab1")?.active },
+            ]}
+        >
+            <slot name="tab1" />
+        </section>
+        <section
+            data-tab="tab2"
+            class:list={[
+                "panel",
+                { active: !!tabs.find((t) => t.id === "tab2")?.active },
+            ]}
+        >
+            <slot name="tab2" />
+        </section>
+        <section
+            data-tab="tab3"
+            class:list={[
+                "panel",
+                { active: !!tabs.find((t) => t.id === "tab3")?.active },
+            ]}
+        >
+            <slot name="tab3" />
+        </section>
+        <section
+            data-tab="tab4"
+            class:list={[
+                "panel",
+                { active: !!tabs.find((t) => t.id === "tab4")?.active },
+            ]}
+        >
+            <slot name="tab4" />
+        </section>
+    </main>
+</div>
+
+<style>
+    .unit-control-tab {
+        position: relative;
+        display: flex;
+        gap: 0.5rem;
+        margin: 0.5rem 0;
+        border-bottom: 1px solid var(--bg-5);
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        & .nav-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem 0.75rem;
+            padding: 0.5rem;
+            color: var(--color-off);
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            transition: color 0.2s ease;
+            white-space: nowrap;
+
+            &:hover:not(.active) {
+                color: var(--color-2);
+            }
+
+            &.active {
+                color: var(--custom-0);
+                cursor: default;
+                filter: brightness(1.2);
+            }
+
+            & svg {
+                width: 1.1rem;
+                height: 1.1rem;
+            }
+
+            @media (min-width: 768px) {
+                font-size: 1rem;
+                padding: 0.8rem 1.5rem 1rem 1.5rem;
+            }
+        }
+
+        & .tab-indicator {
+            position: absolute;
+            left: 0;
+            bottom: -1px;
+            width: 0;
+            height: 2px;
+            background-color: var(--custom-0);
+            transition:
+                transform 0.25s ease,
+                width 0.25s ease;
+        }
+    }
+
+    .unit-panels {
+        & section.panel {
+            display: none;
+
+            &.active {
+                display: block;
+            }
+        }
+
+        & .panel-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+
+            @media (min-width: 768px) {
+                gap: 2rem;
+            }
+        }
+    }
+</style>
+
+<script>
+    function setupTabs() {
+        const containers =
+            document.querySelectorAll<HTMLElement>(".tab-container");
+
+        containers.forEach((container) => {
+            if (container.dataset.ready === "true") return;
+            container.dataset.ready = "true";
+
+            const tabsNav = container.querySelector(".unit-control-tab");
+            if (!tabsNav) return;
+
+            const indicator = tabsNav.querySelector<HTMLElement>(".tab-indicator");
+            const buttons = tabsNav.querySelectorAll<HTMLElement>(".nav-btn");
+            const panels = container.querySelectorAll<HTMLElement>(".unit-panels .panel");
+
+            function setActiveTab(tabId: string) {
+                if (!indicator) return;
+
+                buttons.forEach((b) => b.classList.remove("active"));
+                panels.forEach((p) => p.classList.remove("active"));
+
+                const activeBtn = tabsNav?.querySelector<HTMLElement>(
+                    `.nav-btn[data-tab="${tabId}"]`,
+                );
+                const activePanel = container.querySelector(
+                    `.unit-panels .panel[data-tab="${tabId}"]`,
+                );
+                if (!activeBtn || !activePanel) return;
+
+                activeBtn.classList.add("active");
+                activePanel.classList.add("active");
+
+                const tabRect = activeBtn.getBoundingClientRect();
+                const tabsRect = tabsNav?.getBoundingClientRect();
+
+                indicator.style.width = `${tabRect.width}px`;
+                indicator.style.transform = `translateX(${tabRect.left - tabsRect!.left}px)`;
+            }
+
+            const initial =
+                tabsNav.querySelector<HTMLElement>(".nav-btn.active")?.dataset
+                    .tab;
+            if (initial) setActiveTab((initial));
+
+            buttons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const tabId = btn.dataset.tab;
+                    if (!tabId) return;
+                    setActiveTab((tabId));
+                });
+            });
+
+            window.addEventListener("resize", () => {
+                const active =
+                    tabsNav.querySelector<HTMLElement>(".nav-btn.active")?.dataset.tab;
+                if (active) setActiveTab((active));
+            });
+        });
+    }
+
+    setupTabs();
+</script>

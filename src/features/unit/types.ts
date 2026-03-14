@@ -11,10 +11,15 @@ export type FetchAllParams = Readonly<{
 
 export type UnitReponse = {
     readonly meta: Meta;
-    readonly data: Unit[];
+    readonly data: Basic[];
 }
 
-export type Unit = {
+export type FullUnitResponse = {
+    readonly meta: FullUnitMeta;
+    readonly data: FullUnitData;
+}
+
+export type Basic = {
     readonly _id: string;
     readonly num: number;
     readonly transform: boolean;
@@ -52,6 +57,20 @@ export type Prefix = {
     readonly content: string[];
 }
 
+export type Abilities = {
+    readonly count: number;
+    readonly content: { [key: string]: ContentElement[] };
+}
+
+export type ContentElement = {
+    readonly state: number;
+    readonly number: number;
+    readonly zenkai: boolean;
+    readonly title: null | string;
+    readonly content: string;
+    readonly type: Object;
+}
+
 export type Meta = {
     readonly elementsOnPage: number;
     readonly totalElements: number;
@@ -62,4 +81,24 @@ export type Meta = {
     readonly prevPage: null;
     readonly hasNextPage: boolean;
     readonly hasPrevPage: boolean;
+}
+
+export type PartialMeta = Partial<Meta>;
+
+export type ZenkaiAbilities = {
+    readonly count: number;
+    readonly content: ZenkaiAbilitiesContent;
+}
+
+export type ZenkaiAbilitiesContent = {
+}
+
+export type FullUnitMeta = {
+    readonly lang: string;
+}
+
+export type FullUnitData = {
+    readonly basic: Basic;
+    readonly abilities: Abilities;
+    readonly zenkaiAbilities: ZenkaiAbilities;
 }

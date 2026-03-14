@@ -1,13 +1,13 @@
 ---
 import type { SupportedLang } from "@/types/lang.types";
-import type { Unit } from "@/features/unit/types";
+import type { Basic } from "@/features/unit/types";
 import { joinUnitNames, buildStateImages } from "@/features/unit/utils";
 import { buildIMG } from "@/lib/url";
 import { DATA_ROUTES } from "@/lib/api/data";
 
 interface Props {
     lang: SupportedLang;
-    data: Unit;
+    data: Basic;
 }
 
 const { lang, data } = Astro.props;
@@ -19,11 +19,13 @@ const unitIMG = buildStateImages(data.states || 1, indexIMG, (i, state) =>
         DATA_ROUTES.img("bchaico", `${data.num}${state > 1 ? state : ""}.webp`),
     ),
 );
-const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) =>
-    buildIMG(
-        DATA_ROUTES.img("affinity", `COLOR_${data.color.content[i].id}.webp`),
-    ),
-);
+const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) => {
+    const colorEntry = data.color?.content?.[i] || data.color?.content?.[0];
+    const colorId = colorEntry?.id || 0;
+    return buildIMG(
+        DATA_ROUTES.img("affinity", `COLOR_${colorId}.webp`),
+    );
+});
 ---
 
 <a
@@ -38,6 +40,7 @@ const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) =>
     data-type={data?.type?.id}
     data-tagswitch={data?.tagswitch}
     data-zenkai={data?.zenkai}
+    data-ll={data?.lf}
     data-transform={data?.transform}
     data-fusion={data?.fusion}
     href={`/${lang}/unit/${data._id}`}
@@ -60,7 +63,7 @@ const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) =>
                     loading="lazy"
                     class={`unit-color ${img.class}`}
                     src={img.src}
-                    alt={`image of ${data.color.content[i].name}`}
+                    alt={`image of ${data.color?.content?.[i]?.name || data.color?.content?.[0]?.name || 'color'}`}
                 />
             ))
         }
@@ -69,7 +72,7 @@ const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) =>
             src={buildIMG(
                 DATA_ROUTES.img(
                     "rarity",
-                    `${data.rarity.name.slice(0, 2)}.webp`,
+                    `${(data.rarity as any)?.name?.slice(0, 2) || 'SP'}.webp`,
                 ),
             )}
             class="unit-rarity"
@@ -179,7 +182,7 @@ const unitColorIMG = buildStateImages(data.states || 1, indexIMG, (i) =>
                 bottom: 2px;
                 left: 0px;
                 z-index: 6;
-                width: clamp(1rem, 10vw, 3.5rem);
+                width: clamp(2rem, 15vw, 3.5rem);
                 height: auto;
             }
         }

@@ -1,6 +1,19 @@
 export const ES = {
+    nav: {
+        characters: "Personajes",
+        equips: "Equipamiento",
+        ranking: "Ranking",
+        tiermaker: "Tier Maker",
+        conceptmaker: "Concept Maker",
+        login: "Iniciar Sesión",
+    },
     pages: {
-
+        unit: {
+            tab: {
+                tab1: "Habilidades",
+                tab2: "Comunidad"
+            }
+        }
     },
     components: {
         options: {
@@ -44,7 +57,23 @@ export const ES = {
                     name: "rarity",
                     label: "Rareza"
                 }
-            }
+            },
+            reset: "Reiniciar Filtros",
+            llonly: "Solo Legends Limited",
+            zenkaionly: "Solo Zenkai",
+            transonly: "Solo Transformables",
+            taswitchonly: "Solo Duales"
+        },
+        gallery: {
+            title: "Personajes"
+        },
+        notLogged: {
+            message: "¡Inicia sesion para acceder a todas las funciones de la communidad!"
+        },
+        comment: {
+            placeholder: "Deja un comentario...",
+            submit: "Enviar",
+            cancel: "Cancelar"
         }
     }
 } as const;

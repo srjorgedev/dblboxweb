@@ -1,32 +1,61 @@
 ---
+import { getTranslations } from "@/features/i18n/utils";
+import { getValidPage, isPaginationActive } from "@/lib/url";
 import type { SupportedLang } from "@/types/lang.types";
-import type { FetchAllParams, Unit } from "../types";
 
 import { getAll } from "../fetch";
 
-import UnitCard from "./UnitCard.astro";
+import { getPreferences } from "@/lib/cookies";
+
 import Options from "@/features/options/components/Options.astro";
+import Pagination from "./Pagination.astro";
+import UnitCard from "./UnitCard.astro";
+
+const preferences = getPreferences(Astro.cookies);
+
+const url = new URL(Astro.request.url);
+const pagesActived = isPaginationActive(url);
+const pageParam = url.searchParams.get("page");
+const validPage = getValidPage(pageParam);
+const limit = pagesActived ? 60 : 1000;
 
 interface Props {
     lang: SupportedLang;
-    fetchParams: FetchAllParams;
 }
 
-const { lang, fetchParams } = Astro.props;
+const { lang } = Astro.props;
 
-const { data, meta } = await getAll(fetchParams);
+const {
+    components: { gallery },
+} = getTranslations(lang);
+
+const { data, meta } = await getAll({
+    lang: lang,
+    sort: preferences.sort,
+    mode: preferences.mode,
+    limit: limit,
+    page: validPage
+});
 ---
 
 <>
+    <h1>
+        {gallery.title} -
+        <span class="count">{meta.elementsOnPage}</span>
+    </h1>
     <Options lang={lang} />
-
-    <h1>Characters</h1>
     <section class="unit-gallery">
         {data.map((unit) => <UnitCard data={unit} lang={lang} />)}
     </section>
+
+    {pagesActived && <Pagination meta={meta} currentPage={validPage} />}
 </>
 
 <style>
+    span.count {
+        color: var(--color-hl);
+    }
+
     section.unit-gallery {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
@@ -36,6 +65,7 @@ const { data, meta } = await getAll(fetchParams);
         width: 100%;
         place-items: center;
         z-index: 1;
+        margin: 2rem 0 1rem 0;
     }
 
     @media (min-width: 768px) {
@@ -59,3 +89,7 @@ const { data, meta } = await getAll(fetchParams);
         }
     }
 </style>
+
+<script>
+    document.dispatchEvent(new CustomEvent("gallery:loaded"));
+</script>

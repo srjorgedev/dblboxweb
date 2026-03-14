@@ -2,20 +2,28 @@
 import type { SupportedLang } from "@/types/lang.types";
 import HamButton from "./shared/HamButton.astro";
 import Li from "./shared/Li.astro";
+import { getTranslations } from "@/features/i18n/utils";
+import type { User } from "@/features/user/types";
+import LangDropdown from "./shared/LangDropdown.astro";
 
 interface Props {
     lang: SupportedLang;
     current?: number;
+    user: {
+        logged: boolean;
+        data?: User;
+    };
 }
 
-const { current, lang } = Astro.props;
+const { current, lang, user } = Astro.props;
+const { nav } = getTranslations(lang);
 
 const pages = [
-    { href: `/${lang}`, title: "nav.characters" },
-    { href: `/${lang}/equips`, title: "nav.equips" },
-    { href: `/${lang}/ranking`, title: "nav.ranking" },
-    { href: `/${lang}/tiermaker`, title: "nav.tiermaker" },
-    { href: "#", title: "nav.conceptmaker" },
+    { href: `/${lang}`, title: nav.characters },
+    { href: `/${lang}/equips`, title: nav.equips },
+    { href: `/${lang}/ranking`, title: nav.ranking },
+    { href: `/${lang}/tiermaker`, title: nav.tiermaker },
+    { href: "#", title: nav.conceptmaker },
 ];
 ---
 
@@ -23,13 +31,38 @@ const pages = [
     <nav class="header-nav animated-fade-up animated-scale">
         <ul class="pages-ul">
             {
-                pages.map((page) => (
-                    <Li from="pages" label={page.title} href={page.href} />
+                pages.map((page, i) => (
+                    <Li
+                        from="pages"
+                        label={page.title}
+                        href={page.href}
+                        active={current == i}
+                    />
                 ))
             }
         </ul>
         <hr class="mobile-only" />
-        <ul class="settings-u"></ul>
+        <ul class="settings-ul">
+            <LangDropdown />
+            {
+                !user.logged && (
+                    <Li
+                        from="settings"
+                        label={nav.login}
+                        href={`/${lang}/login?redirect=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`}
+                        normal={false}
+                        button={true}
+                    />
+                )
+            }
+            {
+                user.logged && user.data && (
+                    <li class="login settings-item">
+                        <img class="user-avatar" src={user.data.avatar} />
+                    </li>
+                )
+            }
+        </ul>
     </nav>
     <HamButton />
 </header>
@@ -48,12 +81,10 @@ const pages = [
 
 <style>
     header.global-header {
-        width: 100%;
         display: flex;
         align-items: center;
         justify-content: flex-end;
         height: 4.5rem;
-        padding: 0.75rem;
         background-color: var(--bg-off);
         border: 1px solid var(--bg-4);
         border-radius: var(--radius-m);
@@ -63,14 +94,12 @@ const pages = [
         top: 0.5rem;
         left: 0;
         z-index: 100;
+        padding: 0.75rem;
 
         nav {
             width: 100%;
-            display: grid;
-            grid-template-columns: 1fr;
-            place-items: center;
-
-            padding: 1rem;
+            display: flex;
+            flex-direction: column;
 
             background-color: var(--bg-1);
             border: 1px solid var(--bg-4);
@@ -87,22 +116,95 @@ const pages = [
                 place-items: center;
                 gap: 1.5rem;
                 margin: 1rem 0;
+                list-style: none;
+
+                &.settings-ul {
+                    display: flex;
+                    gap: 0.5rem;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                & li.settings-item.login {
+                    height: 100%;
+                    max-height: 2.5rem;
+                    aspect-ratio: 1 / 1;
+                    border-radius: 50%;
+
+                    img {
+                        width: 100%;
+                        height: 100%;
+                        border-radius: 50%;
+                    }
+                }
             }
 
             hr.mobile-only {
-                height: 2px;
-                background-color: var(--bg-5);
+                height: 1px;
+                background-color: var(--bg-4);
             }
         }
     }
 
-    @media(min-width: 768px) {}
-    @media(min-width: 1024px) {
+    @media (min-width: 768px) {
+    }
+    @media (min-width: 1024px) {
         header.global-header {
             top: 1rem;
+            padding: 0 !important;
+
+            nav {
+                display: flex;
+                width: 100%;
+                height: 100%;
+
+                flex: 1;
+                flex-direction: row;
+
+                position: static;
+                background-color: transparent !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 1.5rem;
+
+                opacity: 1 !important;
+                visibility: visible !important;
+                transform: none !important;
+
+                ul {
+                    display: flex;
+                    gap: 1rem;
+                    margin: 0;
+
+                    &.pages-ul {
+                        flex: 1;
+                        justify-content: center;
+                    }
+
+                    &.settings-ul {
+                        gap: 0.5rem;
+                    }
+
+                    & li.settings-item.login {
+                        &:hover {
+                            outline: 2px solid var(--bg-hl);
+                            outline-offset: 2px;
+                        }
+
+                        img {
+                        }
+                    }
+                }
+
+                hr.mobile-only {
+                    display: none;
+                }
+            }
         }
     }
-    @media(min-width: 1440px) {
+
+    @media (min-width: 1440px) {
         header.global-header {
             border-radius: var(--radius-d);
         }

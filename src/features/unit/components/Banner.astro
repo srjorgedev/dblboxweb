@@ -1,0 +1,331 @@
+---
+import type { Basic } from "../types";
+import { buildIMG } from "@/lib/url";
+import { DATA_ROUTES } from "@/lib/api/data";
+
+interface Props {
+    unit: Basic;
+}
+
+const { unit } = Astro.props;
+
+const indexWords = ["first", "second", "third", "fourth"];
+const states = Array.from({ length: unit.states || 1 }, (_, i) => i + 1);
+
+const hasTag = unit.tagswitch;
+const hasTransform = unit.transform;
+const hasFusion = unit.states === 3 && unit.fusion;
+---
+
+<section
+    class="unit-banner"
+    data-unit-container
+    aria-label="Unit visual representation"
+>
+    <div class="names-container container">
+        {
+            unit.name.prefix.has_prefix &&
+                unit.name.prefix.content.map((name, index) => (
+                    <h1
+                        class={`unit-prefix ${indexWords[index] || ""} ${index === 0 ? "active" : ""}`}
+                        data-state={index + 1}
+                        aria-hidden={index !== 0}
+                    >
+                        {name}
+                    </h1>
+                ))
+        }
+        {
+            unit.name.content.map((name, index) => (
+                <h1
+                    class={`unit-name ${indexWords[index] || ""} ${index === 0 ? "active" : ""}`}
+                    data-state={index + 1}
+                    aria-hidden={index !== 0}
+                >
+                    {name}
+                </h1>
+            ))
+        }
+    </div>
+
+    <div class="images-container container">
+        <img
+            class=`badge rarity-badge ${(unit.rarity?.name.toLowerCase())}`
+            src={buildIMG(
+                DATA_ROUTES.img("rarity", `${unit.rarity?.name}.webp`),
+            )}
+            alt={unit.rarity?.name || "Rarity"}
+        />
+        {
+            states.map((state, index) => (
+                <img
+                    class={`unit-image ${indexWords[index] || ""} ${index === 0 ? "active" : ""}`}
+                    data-state={state}
+                    src={buildIMG(
+                        DATA_ROUTES.img(
+                            "bchacut",
+                            `${unit.num}${state > 1 ? state : ""}.webp`,
+                        ),
+                    )}
+                    alt={`${unit.name.content[0]} - State ${state}`}
+                    aria-hidden={index !== 0}
+                />
+            ))
+        }
+    </div>
+
+    <div
+        class="prop-container container"
+        role="group"
+        aria-label="Switch unit state"
+    >
+        {
+            hasTag && (
+                <button
+                    class="prop-button tag-button"
+                    data-target-state="2"
+                    aria-label="Switch to Tag state"
+                >
+                    <img
+                        src={buildIMG(DATA_ROUTES.img("props", "TAG.webp"))}
+                        alt=""
+                        aria-hidden="true"
+                    />
+                </button>
+            )
+        }
+        {
+            hasTransform && (
+                <button
+                    class="prop-button transform-button"
+                    data-target-state={unit.states}
+                    aria-label="Switch to Transformed state"
+                >
+                    <img
+                        src={buildIMG(
+                            DATA_ROUTES.img("props", "TRANSFORM.webp"),
+                        )}
+                        alt=""
+                        aria-hidden="true"
+                    />
+                </button>
+            )
+        }
+        {
+            hasFusion && (
+                <button
+                    class="prop-button synchro-button"
+                    data-target-state="3"
+                    aria-label="Switch to Fusion state"
+                >
+                    <img
+                        src={buildIMG(DATA_ROUTES.img("props", "SYNCRO.webp"))}
+                        alt=""
+                        aria-hidden="true"
+                    />
+                </button>
+            )
+        }
+    </div>
+</section>
+
+<script>
+    function setupBanner() {
+        const containers = document.querySelectorAll("[data-unit-container]");
+
+        containers.forEach((container) => {
+            const buttons = container.querySelectorAll(".prop-button");
+            const images =
+                container.querySelectorAll<HTMLImageElement>(".unit-image");
+            const names = container.querySelectorAll<HTMLElement>(".unit-name");
+            const prefixes =
+                container.querySelectorAll<HTMLElement>(".unit-prefix");
+
+            buttons.forEach((button) => {
+                button.addEventListener("click", () => {
+                    const targetState =
+                        button.getAttribute("data-target-state");
+                    const isCurrentlyActive =
+                        button.classList.contains("active");
+                    const newState = isCurrentlyActive ? "1" : targetState;
+
+                    updateElements(images, newState);
+                    updateElements(names, newState);
+                    if (prefixes.length > 0) updateElements(prefixes, newState);
+
+                    buttons.forEach((b) => b.classList.remove("active"));
+                    if (!isCurrentlyActive) button.classList.add("active");
+
+                    window.dispatchEvent(
+                        new CustomEvent("unit:change", {
+                            detail: { state: newState },
+                        }),
+                    );
+                });
+            });
+        });
+
+        function updateElements(
+            elements: NodeListOf<HTMLImageElement | HTMLElement>,
+            state: string | null,
+        ) {
+            elements.forEach((el) => {
+                const isActive = el.getAttribute("data-state") === state;
+                el.classList.toggle("active", isActive);
+                el.setAttribute("aria-hidden", (!isActive).toString());
+            });
+        }
+    }
+
+    setupBanner();
+
+    document.addEventListener("astro:after-swap", setupBanner);
+</script>
+
+<style>
+    section.unit-banner {
+        width: 100%;
+        height: 10rem;
+        position: relative;
+
+        --spacing: var(--spacing-s);
+
+        div.container {
+            position: absolute;
+        }
+
+        div.images-container {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-3);
+            border: 1px solid var(--bg-5);
+            border-radius: var(--radius-m);
+
+            & img {
+                position: absolute;
+
+                &.unit-image {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    aspect-ratio: 4/1;
+                    display: none;
+                    user-select: none;
+                    -webkit-user-drag: none;
+
+                    &.active {
+                        display: block;
+                    }
+                }
+
+                &.badge {
+                    width: clamp(7rem, 15vw, 14rem);
+                    z-index: 5;
+                    top: var(--spacing);
+                    left: var(--spacing);
+                }
+            }
+        }
+
+        div.names-container {
+            width: 100%;
+            height: 100%;
+            z-index: 6;
+
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: end;
+            padding: var(--spacing);
+
+            .unit-name,
+            .unit-prefix {
+                display: none;
+                margin: 0;
+                font-weight: 500;
+                font-size: 0.9rem;
+                color: var(--color-1);
+                line-height: 1.1;
+                user-select: none;
+
+                &.active {
+                    display: block;
+                }
+            }
+
+            .unit-name {
+                font-size: 1.5rem;
+                font-weight: 700;
+            }
+        }
+
+        div.prop-container {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            width: auto;
+            right: var(--spacing);
+            top: var(--spacing);
+            z-index: 7;
+
+            & .prop-button {
+                background-color: transparent;
+                aspect-ratio: 1 / 1;
+                width: clamp(2.5rem, 3vw, 5rem);
+                height: clamp(2.5rem, 3vw, 5rem);
+                cursor: pointer;
+
+                & img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: contain;
+                    filter: grayscale(1) brightness(1);
+                    transition: filter 0.2s ease-in-out;
+                }
+
+                &.active {
+                    & img {
+                        filter: grayscale(0) brightness(1.5);
+                    }
+                }
+            }
+        }
+    }
+
+    @media (min-width: 768px) {
+        section.unit-banner {
+            width: 100%;
+            aspect-ratio: 1024 / 256;
+            height: auto;
+
+            --spacing: var(--spacing-g);
+
+            div.names-container {
+                .unit-name,
+                .unit-prefix {
+                    font-size: 1.5rem;
+                }
+
+                .unit-name {
+                    font-size: 2rem;
+                }
+            }
+        }
+    }
+
+    @media (min-width: 1024px) {
+        section.unit-banner {
+            --spacing: var(--spacing-x);
+
+            div.names-container {
+                .unit-name,
+                .unit-prefix {
+                    font-size: 1.5rem;
+                }
+
+                .unit-name {
+                    font-size: 2.5rem;
+                }
+            }
+        }
+    }
+</style>

@@ -3,12 +3,25 @@ interface Props {
     label: string;
     href: string;
     from: string;
+    active?: boolean;
+    normal?: boolean;
+    dropdown?: boolean;
+    button?: boolean;
 }
 
-const { label, href, from } = Astro.props;
+const {
+    label,
+    href,
+    from,
+    active,
+    normal = true,
+    button = false,
+} = Astro.props;
 ---
 
-<li class:list={["ul-item", `${from}-item`]}>
+<li
+    class:list={["ul-item", `${from}-item`, { active }, { button }, { normal }]}
+>
     <a href={href}>
         {label}
     </a>
@@ -16,12 +29,78 @@ const { label, href, from } = Astro.props;
 
 <style>
     li.ul-item {
-        font-size: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        font-size: 1.25rem;
         list-style: none;
 
         a {
-            color: var(--color-1);
+            color: var(--color-off);
             text-decoration: none;
+        }
+
+        &.button {
+            a {
+                font-size: 0.9rem;
+                border-radius: var(--radius-d);
+                border: 1px solid var(--bg-6);
+                background-color: var(--bg-5);
+                padding: 0.45rem 1rem;
+            }
+        }
+    }
+
+    @media (min-width: 1024px) {
+        li.ul-item {
+            font-size: 1rem;
+            position: relative;
+            cursor: pointer;
+
+            &.button {
+                a {
+                    transition:
+                        background-color 0.2s ease-in-out,
+                        color 0.15s ease-in-out;
+
+                    &:hover {
+                        background-color: var(--bg-6);
+                        color: var(--color-1);
+                    }
+                }
+            }
+
+            &.normal {
+                &::before {
+                    position: absolute;
+                    content: "";
+                    width: 0%;
+                    height: 4px;
+                    bottom: -8px;
+                    border-radius: 8px;
+                    transition: width 0.2s ease-in-out;
+                }
+
+                &.active {
+                    &::before {
+                        width: 100%;
+                        background-color: var(--bg-hl);
+                    }
+
+                    a {
+                        color: var(--color-hl);
+                    }
+                }
+
+                &:not(.active)::before {
+                    background-color: var(--color-off);
+                }
+
+                &:hover::before {
+                    width: 100%;
+                }
+            }
         }
     }
 </style>

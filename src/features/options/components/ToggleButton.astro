@@ -1,0 +1,156 @@
+---
+interface Props {
+    label: string;
+    name: string;
+    checked?: boolean;
+}
+
+const { label, name, checked = false } = Astro.props;
+---
+
+<div class="toggle-button-container summary-item">
+    <label class="toggle-wrapper" for={name}>
+        <span class="toggle-label">{label}</span>
+        <div class="switch">
+            <input 
+                type="checkbox" 
+                id={name} 
+                name={name} 
+                checked={checked} 
+                class="toggle-input"
+            />
+            <span class="slider"></span>
+        </div>
+    </label>
+</div>
+
+<style>
+    .toggle-button-container {
+        width: 100%;
+        user-select: none;
+        transition: background-color 0.2s ease;
+        border-bottom: 1px solid var(--bg-7);
+
+        &:last-child {
+            border-bottom: none;
+        }
+
+        &:hover {
+            background-color: var(--bg-7);
+        }
+
+        & .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            min-height: 3.5rem;
+            padding: 0 1rem;
+            cursor: pointer;
+            gap: 1rem;
+
+            & .toggle-label {
+                font-size: 1rem;
+                font-weight: 500;
+                color: var(--color-1);
+                opacity: 0.7;
+                transition: opacity 0.2s ease;
+            }
+
+            & .switch {
+                position: relative;
+                display: inline-block;
+                width: 2.8rem;
+                height: 1.5rem;
+                flex-shrink: 0;
+
+                & .toggle-input {
+                    opacity: 0;
+                    width: 0;
+                    height: 0;
+
+                    &:checked {
+                        & + .slider {
+                            background-color: var(--bg-hl);
+                            
+                            &::before {
+                                transform: translateX(1.3rem);
+                                background-color: var(--color-4);
+                            }
+                        }
+
+                        & ~ .toggle-label {
+                            opacity: 1;
+                        }
+                    }
+
+                    &:focus-visible + .slider {
+                        box-shadow: 0 0 0 2px var(--color-hl);
+                    }
+                }
+
+                & .slider {
+                    position: absolute;
+                    cursor: pointer;
+                    inset: 0;
+                    background-color: var(--bg-3);
+                    transition: 0.3s;
+                    border-radius: 2rem;
+                    border: 1px solid var(--bg-6);
+
+                    &::before {
+                        position: absolute;
+                        content: "";
+                        height: 1.1rem;
+                        aspect-ratio: 1/1;
+                        left: 0.15rem;
+                        bottom: 0.1rem;
+                        background-color: var(--color-3);
+                        transition: 0.3s;
+                        border-radius: 50%;
+                    }
+                }
+            }
+        }
+
+        &:has(.toggle-input:checked) {
+            & .toggle-label {
+                opacity: 1;
+                color: var(--color-hl);
+            }
+        }
+    }
+</style>
+
+<script>
+    function setupToggles() {
+        const containers = document.querySelectorAll<HTMLElement>(".toggle-button-container");
+
+        containers.forEach((container) => {
+            const input = container.querySelector<HTMLInputElement>(".toggle-input");
+            
+            if (!input) return;
+
+            input.addEventListener("change", () => {
+                const event = new CustomEvent("toggle:change", {
+                    detail: {
+                        name: input.name,
+                        checked: input.checked
+                    },
+                    bubbles: true
+                });
+                input.dispatchEvent(event);
+            });
+
+            document.addEventListener("toggle:reset", () => {
+                if (input.checked) {
+                    input.checked = false;
+                    input.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            });
+        });
+    }
+
+    setupToggles();
+    document.addEventListener("astro:after-swap", setupToggles);
+</script>

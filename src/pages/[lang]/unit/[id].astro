@@ -1,0 +1,74 @@
+---
+import TabSection from "@/components/TabSection.astro";
+import { getTranslations } from "@/features/i18n/utils";
+import Abilities from "@/features/unit/components/Abilities.astro";
+import Banner from "@/features/unit/components/Banner.astro";
+import { getUnit } from "@/features/unit/fetch";
+import NotLogged from "@/features/user/components/NotLogged.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getValidLang } from "@/lib/lang";
+import CommentSection from "@/features/comment/components/CommentSection.astro";
+
+const { lang, id } = Astro.params;
+
+if (!id) throw new Error("No id provided");
+if (!getValidLang(lang)) {
+    return new Response(null, { status: 404, statusText: "Invalid language" });
+}
+
+const { data, meta } = await getUnit(id, lang);
+const { basic, abilities, zenkaiAbilities } = data;
+
+const unitName = `${basic.name.content[0]}${basic.name.content.length > 1 && basic.tagswitch ? " & " + basic.name.content[1] : ""}`;
+const pageTitle = `[${basic._id}] ${unitName}`;
+
+const {
+    pages: {
+        unit: { tab },
+    },
+} = getTranslations(lang);
+---
+
+<Layout
+    page={{
+        lang: lang,
+        title: pageTitle,
+        unit_id: data.basic._id
+    }}
+>
+    <input
+        type="hidden"
+        name="color"
+        class="color-input"
+        data-color={basic.color.content[0].id}
+    />
+    <Banner unit={basic} />
+    <TabSection
+        tabs={[
+            { id: "tab1", label: tab.tab1, active: false },
+            { id: "tab2", label: tab.tab2, active: true },
+        ]}
+    >
+        <article slot="tab1">
+            <Abilities abilities={abilities} />
+        </article>
+        <article slot="tab2">
+            <NotLogged lang={lang} />
+            <CommentSection lang={lang} server:defer />
+        </article>
+    </TabSection>
+</Layout>
+
+<style>
+    .ability-content {
+        white-space: pre-line;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const color_input = document.querySelector<HTMLElement>(".color-input");
+
+        document.documentElement.dataset.color = color_input?.dataset.color;
+    });
+</script>

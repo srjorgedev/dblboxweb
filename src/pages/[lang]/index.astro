@@ -1,6 +1,5 @@
 ---
 import Gallery from "@/features/unit/components/Gallery.astro";
-import type { FetchAllParams } from "@/features/unit/types";
 import Layout from "@/layouts/Layout.astro";
 import { getPreferences } from "@/lib/cookies";
 import { getValidLang } from "@/lib/lang";
@@ -12,23 +11,22 @@ if (!getValidLang(lang)) {
 }
 
 const preferences = getPreferences(Astro.cookies);
+const sortFromUrl = Astro.url.searchParams.get("sort");
 
-const fetchAll: FetchAllParams = {
-    lang: lang,
-    mode: preferences.mode,
-    sort: preferences.sort,
-    limit: 10,
-    page: 1
+if (!sortFromUrl) {
+    const url = new URL(Astro.url);
+    url.searchParams.set("sort", preferences.sort);
+    return Astro.redirect(url.toString());
 }
 
 const page = {
     title: "Home",
     icon: null,
     lang: lang,
+    current: 0,
 };
 ---
 
 <Layout page={page}>
-    
-    <Gallery lang={lang} fetchParams={fetchAll}/>
+    <Gallery lang={lang} />
 </Layout>

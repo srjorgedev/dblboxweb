@@ -1,0 +1,12 @@
+---
+import type { SupportedLang } from "@/types/lang.types";
+import CommentInput from "./CommentInput.astro";
+
+interface Props {
+    lang: SupportedLang;
+}
+
+const { lang } = Astro.props;
+---
+
+<CommentInput lang={lang} />

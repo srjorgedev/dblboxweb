@@ -1,0 +1,271 @@
+---
+import type { Abilities } from "../types";
+
+interface Props {
+    abilities: Abilities;
+}
+
+const { abilities } = Astro.props;
+
+const CATEGORY_CONFIG: Record<
+    string,
+    { label: string; order: number; unique?: boolean }
+> = {
+    "1": { label: "Main", order: 1 },
+    "2": { label: "Switch", order: 1 },
+    "7": { label: "Cover", order: 2 },
+    "4": { label: "Starter", order: 3, unique: true },
+    "3": { label: "Unique", order: 4 },
+    "5": { label: "Cover", order: 7 },
+    "6": { label: "Gauge", order: 5 },
+    "18": { label: "Gauge", order: 6 },
+};
+
+const sortedAbilities = Object.entries(abilities.content)
+    .sort(([keyA], [keyB]) => {
+        const orderA = CATEGORY_CONFIG[keyA]?.order ?? 99;
+        const orderB = CATEGORY_CONFIG[keyB]?.order ?? 99;
+        return orderA - orderB;
+    })
+    .map(([key, list]) => ({
+        key,
+        list,
+        unique: CATEGORY_CONFIG[key]?.unique ?? false,
+    }));
+
+const indexWords = ["first", "second", "third", "fourth"];
+function parseAbility(text: string) {
+    return text
+        .replace(
+            /\-\-(.*?)\-\-/g,
+            '<img src="/icon/$1.webp" class="gauge-icon" alt="$1" />',
+        )
+        .replace(
+            /\+\+(.*?)\+\+/g,
+            '<img src="/arts/$1.webp" class="art-icon" alt="$1" />',
+        )
+        .replace(/^.*\*.*$/gm, (match) => {
+            return `<span class="line-note">${match}</span>`;
+        })
+        .replace(/\([^()]*\)/g, (match) => {
+            return `<span class="text-condition">${match}</span>`;
+        })
+        .replace(
+            /(?<![\w="])([+-]?\d+(\.\d+)?%?)(?![\w="])/g,
+            '<span class="text-number">$1</span>',
+        );
+}
+---
+
+{
+    sortedAbilities.map(({ key, list, unique }) => {
+        const hasInitialState = list.some((item) => item.state === 1);
+
+        return (
+            <section
+                data-unique={unique ? "true" : "false"}
+                class={`ability-section ${hasInitialState || unique ? "active" : ""}`}
+            >
+                <div class="cards-grid">
+                    {list.map((item) => {
+                        const content = parseAbility(item.content);
+
+                        return (
+                            <article
+                                data-state={item.state}
+                                class={`ability-card ${indexWords[item.state - 1] || "first"} ${item.state === 1 || unique ? "active" : ""}`}
+                            >
+                                <header class="card-header">
+                                    {item.title && (
+                                        <span class="type-badge">
+                                            {item.type.name}
+                                        </span>
+                                    )}
+                                    <h2>{item.title ?? item.type.name}</h2>
+                                </header>
+
+                                <main class="ability-content">
+                                    <p
+                                        class="ability-content"
+                                        set:html={content}
+                                    />
+                                </main>
+                            </article>
+                        );
+                    })}
+                </div>
+            </section>
+        );
+    })
+}
+
+<script>
+    function setUpAbilities() {
+        const updateAbilities = (newState: string) => {
+            const cards =
+                document.querySelectorAll<HTMLElement>(".ability-card");
+            cards.forEach((card) => {
+                const section = card.closest(".ability-section");
+                const isUnique =
+                    section?.getAttribute("data-unique") === "true";
+
+                if (isUnique) return;
+
+                const cardState = card.getAttribute("data-state");
+                if (cardState === newState) {
+                    card.classList.add("active");
+                } else {
+                    card.classList.remove("active");
+                }
+            });
+
+            const sections =
+                document.querySelectorAll<HTMLElement>(".ability-section");
+            sections.forEach((section) => {
+                const isUnique = section.getAttribute("data-unique") === "true";
+                if (isUnique) return;
+
+                const hasActiveCard = section.querySelector(
+                    ".ability-card.active",
+                );
+                if (hasActiveCard) {
+                    section.classList.add("active");
+                } else {
+                    section.classList.remove("active");
+                }
+            });
+        };
+
+        const handleUnitChange = (event: any) => {
+            updateAbilities(event.detail.state);
+        };
+
+        window.addEventListener("unit:change", handleUnitChange);
+
+        updateAbilities("1");
+    }
+
+    setUpAbilities();
+    document.addEventListener("astro:after-swap", setUpAbilities);
+</script>
+
+<style>
+    .ability-section {
+        display: none;
+
+        &.active {
+            display: block;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+
+            .ability-card {
+                display: none;
+
+                &.active {
+                    display: block;
+                }
+
+                header.card-header {
+                    line-height: 1.2;
+                    margin: 0.5rem 0;
+
+                    span.type-badge {
+                        font-size: 0.75rem;
+                        color: var(--bg-hl-0);
+                    }
+
+                    h2 {
+                        font-size: var(--text-h2);
+                    }
+                }
+
+                main.ability-content {
+                    p.ability-content {
+                        font-size: 0.75rem;
+                        white-space: pre-wrap;
+
+                        & > span.text-condition {
+                            color: var(--color-off);
+                        }
+
+                        & > span.line-note {
+                            color: var(--color-3);
+                        }
+
+                        & > span.text-number {
+                            color: var(--color-1);
+                        }
+
+                        & > img.art-icon {
+                            width: clamp(2rem, 10vw, 2.5rem);
+                            margin: var(--spacing-s) 0;
+                        }
+
+                        & > img.gauge-icon {
+                            position: relative;
+                            width: clamp(2rem, 15vw, 3rem);
+                            margin: 0 0 0 0;
+                            display: inline-block;
+                            vertical-align: middle;
+                            transform: translateY(-0.25rem);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @media (min-width: 768px) {
+        .ability-section {
+            .cards-grid {
+                .ability-card {
+                    header.card-header {
+                        span.type-badge {
+                            font-size: 1rem;
+                        }
+
+                        h2 {
+                            font-size: var(--text-h1);
+                        }
+                    }
+
+                    main.ability-content {
+                        p.ability-content {
+                            font-size: 0.9rem;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .ability-section {
+            .cards-grid {
+                .ability-card {
+                    header.card-header {
+                        span.type-badge {
+                            font-size: 1rem;
+                        }
+
+                        h2 {
+                            font-size: var(--text-h1);
+                        }
+                    }
+
+                    main.ability-content {
+                        p.ability-content {
+                            font-size: 1.125rem;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @media (min-width: 1440px) {
+    }
+</style>

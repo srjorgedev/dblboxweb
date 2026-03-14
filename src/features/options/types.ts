@@ -9,5 +9,5 @@ export type AllDataResponse = {
 }
 
 export type FilterState = {
-    [key: string]: string | number | null;
+    [key: string]: string | number | boolean | null;
 };

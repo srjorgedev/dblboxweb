@@ -12,7 +12,7 @@ export default defineConfig({
   output: "server",
   env: {
     schema: {
-      PUBLIC_API_URL: envField.string({ access: 'public', context: 'server' }),
+      PUBLIC_API_URL: envField.string({ access: 'public', context: 'client' }),
     }
   }
 });
